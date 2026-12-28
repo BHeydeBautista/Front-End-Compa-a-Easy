@@ -43,7 +43,7 @@ export function MemberProgress({ progress }: { progress: MemberProgressData }) {
   return (
     <section className={cardClassName} aria-labelledby="progreso-titulo">
       <h2 id="progreso-titulo" className="text-sm font-semibold text-foreground">
-        Tu progreso
+        Progreso
       </h2>
 
       {progress.proximoGrado ? (

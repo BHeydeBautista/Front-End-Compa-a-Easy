@@ -7,30 +7,13 @@ import { Reveal } from "@/components/ui/Reveal";
 import { Progress } from "@/components/ui/progress";
 import { motion } from "motion/react";
 import { resolveRankImage } from "@/lib/rank-images";
-import { Ban, CheckCircle2, Crown, Pencil, RotateCcw, Shield, User as UserIcon } from "lucide-react";
+import { apiRequest } from "@/lib/api-client";
+import { MembersManager } from "./MembersManager";
+import type { AdminMember, AdminRank } from "./member-types";
 
-type UserRole = "super_admin" | "moderator" | "infraestructura" | "formacion" | "user";
+type User = AdminMember;
 
-type User = {
-  id: number;
-  name: string;
-  publicName?: string | null;
-  email: string;
-  role: UserRole;
-  rankId?: number | null;
-  rank?: { id: number; name: string } | null;
-  division?: string | null;
-  missionAttendanceCount?: number;
-  trainingAttendanceCount?: number;
-  deletedAt?: string | null;
-};
-
-type Rank = {
-  id: number;
-  name: string;
-  division?: string | null;
-  sortOrder: number;
-};
+type Rank = AdminRank;
 
 type RankDivision = "fenix" | "pegasus";
 
@@ -46,12 +29,6 @@ type Course = {
   description?: string | null;
   type?: "ascenso" | "especialidad" | null;
   requiresAllPreviousAscenso?: boolean;
-};
-
-type ApprovedCourseRow = {
-  id: number;
-  approvedAt: string;
-  course: Course;
 };
 
 type RankUnlockRow = {
@@ -120,26 +97,8 @@ async function apiFetch<T>(
     body?: unknown;
   },
 ): Promise<T> {
-  const res = await fetch(url, {
-    method: opts.method ?? "GET",
-    headers: {
-      Authorization: `Bearer ${opts.accessToken}`,
-      ...(opts.body ? { "Content-Type": "application/json" } : null),
-    },
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `HTTP ${res.status}`);
-  }
-
-  if (res.status === 204) {
-    return undefined as T;
-  }
-
-  return (await res.json()) as T;
+  const { accessToken, ...request } = opts;
+  return apiRequest<T>(url, accessToken, request);
 }
 
 function Button({
@@ -315,31 +274,9 @@ function guessRankCategory(rankName: string): string {
   return "";
 }
 
-function RankInsigniaCell({ rankName }: { rankName: string }) {
-  const src = resolveRankImage(rankName, null);
-
-  return (
-    <div className="flex items-center justify-center">
-      <div className="relative h-12 w-12">
-        <Image src={src} alt={`Insignia ${rankName}`} fill sizes="48px" className="object-contain" />
-      </div>
-    </div>
-  );
-}
-
 type AdminSection = "users" | "courses" | "divisions" | "ranks" | "attendance" | "audit" | "settings";
 
 type AdminPanelMode = "full" | "attendanceOnly";
-
-function initials(name: string) {
-  const parts = String(name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const a = parts[0]?.[0] ?? "U";
-  const b = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";
-  return (a + b).toUpperCase();
-}
 
 function preferredUserName(user: {
   publicName?: string | null;
@@ -359,103 +296,12 @@ function Pill({ children, className }: { children: React.ReactNode; className?: 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border border-foreground/10 bg-background/30 px-2.5 py-1 text-[11px] font-medium text-foreground/80",
+        "inline-flex items-center rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs font-semibold text-foreground/80",
         className,
       )}
     >
       {children}
     </span>
-  );
-}
-
-function IconPill({
-  icon,
-  children,
-  className,
-}: {
-  icon: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <Pill className={cn("gap-1.5", className)}>
-      <span className="inline-flex h-4 w-4 items-center justify-center">{icon}</span>
-      {children}
-    </Pill>
-  );
-}
-
-function IconButton({
-  className,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      {...props}
-      className={cn(
-        "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-foreground/10",
-        "bg-background/30 text-foreground/80 backdrop-blur transition-colors",
-        "hover:bg-foreground/5 hover:text-foreground",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
-    />
-  );
-}
-
-function RoleBadge({ role }: { role: UserRole }) {
-  if (role === "super_admin") {
-    return (
-      <IconPill icon={<Crown className="h-3.5 w-3.5" />} className="border-leader/30 bg-leader/15 text-foreground">
-        SUPER ADMIN
-      </IconPill>
-    );
-  }
-
-  if (role === "moderator") {
-    return (
-      <IconPill icon={<Shield className="h-3.5 w-3.5" />} className="border-foreground/15 bg-foreground/10 text-foreground">
-        MODERATOR
-      </IconPill>
-    );
-  }
-
-  if (role === "infraestructura") {
-    return (
-      <IconPill icon={<Shield className="h-3.5 w-3.5" />} className="border-foreground/15 bg-foreground/10 text-foreground">
-        INFRA
-      </IconPill>
-    );
-  }
-
-  if (role === "formacion") {
-    return (
-      <IconPill icon={<Shield className="h-3.5 w-3.5" />} className="border-foreground/15 bg-foreground/10 text-foreground">
-        FORMACIÓN
-      </IconPill>
-    );
-  }
-
-  return (
-    <IconPill icon={<UserIcon className="h-3.5 w-3.5" />} className="text-foreground/80">
-      USER
-    </IconPill>
-  );
-}
-
-function StatusBadge({ active }: { active: boolean }) {
-  return active ? (
-    <IconPill
-      icon={<CheckCircle2 className="h-3.5 w-3.5" />}
-      className="border-emerald-400/30 bg-emerald-500/15 text-emerald-200"
-    >
-      ACTIVO
-    </IconPill>
-  ) : (
-    <IconPill icon={<Ban className="h-3.5 w-3.5" />} className="border-reserve/30 bg-reserve/15 text-reserve">
-      INACTIVO
-    </IconPill>
   );
 }
 
@@ -472,13 +318,13 @@ export function AdminPanel({
   backendBaseUrl,
   accessToken,
   mode = "full",
+  selfId = null,
 }: {
   backendBaseUrl: string;
   accessToken?: string;
   mode?: AdminPanelMode;
+  selfId?: number | null;
 }) {
-  const USERS_PAGE_SIZE = 10;
-
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -489,8 +335,6 @@ export function AdminPanel({
   const [users, setUsers] = React.useState<User[]>([]);
   const [ranks, setRanks] = React.useState<Rank[]>([]);
   const [courses, setCourses] = React.useState<Course[]>([]);
-
-  const [selectedUserId, setSelectedUserId] = React.useState<number | null>(null);
 
   const [selectedCourseId, setSelectedCourseId] = React.useState<number | null>(null);
   const [selectedRankId, setSelectedRankId] = React.useState<number | null>(null);
@@ -504,33 +348,6 @@ export function AdminPanel({
     () => ranks.find((r) => r.id === selectedRankId) ?? null,
     [ranks, selectedRankId],
   );
-
-  const selectedUser = React.useMemo(
-    () => users.find((u) => u.id === selectedUserId) ?? null,
-    [users, selectedUserId],
-  );
-
-  const [roleDraft, setRoleDraft] = React.useState<UserRole | "">("");
-  const [rankIdDraft, setRankIdDraft] = React.useState<number | "" | null>("");
-
-  const [missionAttendanceDraft, setMissionAttendanceDraft] = React.useState<string>("0");
-  const [trainingAttendanceDraft, setTrainingAttendanceDraft] = React.useState<string>("0");
-
-  const [approvedRows, setApprovedRows] = React.useState<ApprovedCourseRow[]>([]);
-  const approvedCourseIds = React.useMemo(() => {
-    return new Set(
-      approvedRows
-        .map((r) => r.course?.id)
-        .filter((id): id is number => typeof id === "number"),
-    );
-  }, [approvedRows]);
-
-  const [userSearch, setUserSearch] = React.useState("");
-  const [userRoleFilter, setUserRoleFilter] = React.useState<UserRole | "all">("all");
-  const [userStatusFilter, setUserStatusFilter] = React.useState<"all" | "active" | "inactive">("all");
-  const [userDivisionFilter, setUserDivisionFilter] = React.useState<string | "all">("all");
-
-  const [userPage, setUserPage] = React.useState(1);
 
   const [adminBackground, setAdminBackground] = React.useState<string>(adminBackgroundOptions[0]?.value ?? "20260205002446_1.jpg");
   const [auditEvents, setAuditEvents] = React.useState<AuditEvent[]>([]);
@@ -682,10 +499,6 @@ export function AdminPanel({
       setRanks(r);
       setCourses(c);
 
-      if (u.length && selectedUserId == null) {
-        setSelectedUserId(u[0].id);
-      }
-
       if (c.length && selectedCourseId == null) {
         setSelectedCourseId(c[0].id);
       }
@@ -698,27 +511,7 @@ export function AdminPanel({
     } finally {
       setBusy(false);
     }
-  }, [accessToken, backendBaseUrl, mode, selectedUserId, selectedCourseId, selectedRankId]);
-
-  const loadApproved = React.useCallback(async () => {
-    if (!accessToken || !selectedUserId) {
-      setApprovedRows([]);
-      return;
-    }
-    setError(null);
-    setBusy(true);
-    try {
-      const rows = await apiFetch<ApprovedCourseRow[]>(
-        `${backendBaseUrl}/users/${selectedUserId}/courses/approved`,
-        { accessToken },
-      );
-      setApprovedRows(rows);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }, [accessToken, backendBaseUrl, selectedUserId]);
+  }, [accessToken, backendBaseUrl, mode, selectedCourseId, selectedRankId]);
 
   const loadCourseInstructors = React.useCallback(async () => {
     if (!accessToken || mode !== "full" || !selectedCourseId) {
@@ -751,22 +544,6 @@ export function AdminPanel({
     if (mode !== "full") return;
     loadCourseInstructors();
   }, [loadCourseInstructors, mode]);
-
-  React.useEffect(() => {
-    if (!selectedUser) {
-      setRoleDraft("");
-      setRankIdDraft("");
-      setMissionAttendanceDraft("0");
-      setTrainingAttendanceDraft("0");
-      return;
-    }
-    setRoleDraft(selectedUser.role ?? "user");
-    setRankIdDraft(
-      typeof selectedUser.rankId === "number" ? selectedUser.rankId : null,
-    );
-    setMissionAttendanceDraft(String(selectedUser.missionAttendanceCount ?? 0));
-    setTrainingAttendanceDraft(String(selectedUser.trainingAttendanceCount ?? 0));
-  }, [selectedUser]);
 
   React.useEffect(() => {
     if (!selectedCourse) {
@@ -966,59 +743,6 @@ export function AdminPanel({
     return datesAsc.map((d) => byDate.get(d)!).filter(Boolean);
   }, [attendanceSessions, rangeBounds.end, rangeBounds.start]);
 
-  React.useEffect(() => {
-    loadApproved();
-  }, [loadApproved]);
-
-  const divisionOptions = React.useMemo(() => {
-    const set = new Set<string>();
-    for (const u of users) {
-      const v = String(u.division ?? "").trim();
-      if (v) set.add(v);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [users]);
-
-  const filteredUsers = React.useMemo(() => {
-    const q = userSearch.trim().toLowerCase();
-    return users
-      .slice()
-      .filter((u) => {
-        if (userRoleFilter !== "all" && u.role !== userRoleFilter) return false;
-        if (userStatusFilter === "active" && u.deletedAt) return false;
-        if (userStatusFilter === "inactive" && !u.deletedAt) return false;
-
-        const div = String(u.division ?? "");
-        if (userDivisionFilter !== "all" && div !== userDivisionFilter) return false;
-
-        if (!q) return true;
-        return (
-          preferredUserName(u).toLowerCase().includes(q) ||
-          String(u.email ?? "").toLowerCase().includes(q) ||
-          String(u.id).includes(q)
-        );
-      })
-      .sort((a, b) => a.id - b.id);
-  }, [users, userDivisionFilter, userRoleFilter, userSearch, userStatusFilter]);
-
-  React.useEffect(() => {
-    setUserPage(1);
-  }, [userSearch, userRoleFilter, userStatusFilter, userDivisionFilter]);
-
-  const userPageCount = React.useMemo(
-    () => Math.max(1, Math.ceil(filteredUsers.length / USERS_PAGE_SIZE)),
-    [filteredUsers.length],
-  );
-
-  React.useEffect(() => {
-    setUserPage((p) => Math.min(Math.max(1, p), userPageCount));
-  }, [userPageCount]);
-
-  const pagedUsers = React.useMemo(() => {
-    const start = (userPage - 1) * USERS_PAGE_SIZE;
-    return filteredUsers.slice(start, start + USERS_PAGE_SIZE);
-  }, [filteredUsers, userPage]);
-
   const stats = React.useMemo(() => {
     const divisions = new Set<string>();
     for (const u of users) {
@@ -1066,10 +790,8 @@ export function AdminPanel({
     );
   }
 
-  const onDeactivate = async (userId?: number) => {
-    const id = userId ?? selectedUserId;
-    if (!id) return;
-    if (!confirm("¿Dar de baja este usuario?") ) return;
+  const onDeactivate = async (id: number) => {
+    if (!confirm("¿Dar de baja a este integrante? Después lo podés dar de alta otra vez.")) return;
 
     setError(null);
     setBusy(true);
@@ -1087,9 +809,7 @@ export function AdminPanel({
     }
   };
 
-  const onRestore = async (userId?: number) => {
-    const id = userId ?? selectedUserId;
-    if (!id) return;
+  const onRestore = async (id: number) => {
     setError(null);
     setBusy(true);
     try {
@@ -1106,137 +826,6 @@ export function AdminPanel({
     }
   };
 
-  const onSetRole = async (userId: number, nextRole: UserRole) => {
-    setError(null);
-    setBusy(true);
-    try {
-      const updated = await apiFetch<User>(`${backendBaseUrl}/users/${userId}`, {
-        accessToken,
-        method: "PATCH",
-        body: { role: nextRole },
-      });
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
-      logAudit("Cambiar rol", `Usuario ID ${userId} → ${nextRole}`);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onSaveRole = async () => {
-    if (!selectedUserId || !selectedUser) return;
-    if (!roleDraft) return;
-    if (roleDraft === selectedUser.role) return;
-
-    setError(null);
-    setBusy(true);
-    try {
-      const updated = await apiFetch<User>(`${backendBaseUrl}/users/${selectedUserId}`, {
-        accessToken,
-        method: "PATCH",
-        body: { role: roleDraft },
-      });
-
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
-      logAudit("Cambiar rol", `Usuario ID ${selectedUserId} → ${roleDraft}`);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onSaveRank = async () => {
-    if (!selectedUserId || !selectedUser) return;
-
-    const current = typeof selectedUser.rankId === "number" ? selectedUser.rankId : null;
-    const next = typeof rankIdDraft === "number" ? rankIdDraft : null;
-    if (current === next) return;
-
-    setError(null);
-    setBusy(true);
-    try {
-      const updated = await apiFetch<User>(`${backendBaseUrl}/users/${selectedUserId}`, {
-        accessToken,
-        method: "PATCH",
-        body: { rankId: next },
-      });
-
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
-      logAudit("Cambiar rango", `Usuario ID ${selectedUserId} → ${next ?? "(sin rango)"}`);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onToggleCourse = async (courseId: number) => {
-    if (!selectedUserId) return;
-    if (!Number.isFinite(courseId) || courseId <= 0) return;
-
-    const isApproved = approvedCourseIds.has(courseId);
-
-    setError(null);
-    setBusy(true);
-    try {
-      if (isApproved) {
-        await apiFetch<{ ok: true }>(
-          `${backendBaseUrl}/users/${selectedUserId}/courses/approved/${courseId}`,
-          { accessToken, method: "DELETE" },
-        );
-      } else {
-        await apiFetch<ApprovedCourseRow>(
-          `${backendBaseUrl}/users/${selectedUserId}/courses/approved`,
-          { accessToken, method: "POST", body: { courseId } },
-        );
-      }
-
-      await loadApproved();
-      logAudit(
-        "Cambiar curso aprobado",
-        `Usuario ID ${selectedUserId} — Curso ID ${courseId} → ${isApproved ? "NO aprobado" : "APROBADO"}`,
-      );
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onSaveAttendance = async () => {
-    if (!selectedUserId || !selectedUser) return;
-
-    const mission = Math.max(0, Number(missionAttendanceDraft || 0));
-    const training = Math.max(0, Number(trainingAttendanceDraft || 0));
-
-    if (!Number.isFinite(mission) || !Number.isFinite(training)) return;
-
-    const currentMission = Number(selectedUser.missionAttendanceCount ?? 0);
-    const currentTraining = Number(selectedUser.trainingAttendanceCount ?? 0);
-    if (mission === currentMission && training === currentTraining) return;
-
-    setError(null);
-    setBusy(true);
-    try {
-      const updated = await apiFetch<User>(`${backendBaseUrl}/users/${selectedUserId}`, {
-        accessToken,
-        method: "PATCH",
-        body: {
-          missionAttendanceCount: mission,
-          trainingAttendanceCount: training,
-        },
-      });
-
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
-      logAudit("Actualizar asistencias", `Usuario ID ${selectedUserId} → misión ${mission}, entreno ${training}`);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const onAddRankUnlock = async () => {
     if (!selectedRankId) return;
@@ -1420,24 +1009,6 @@ export function AdminPanel({
     }
   };
 
-  const topTab = (id: AdminSection, label: string) => {
-    const active = activeSection === id;
-    return (
-      <button
-        type="button"
-        onClick={() => setActiveSection(id)}
-        className={cn(
-          "px-3 py-2 text-sm font-medium transition-colors",
-          active
-            ? "text-foreground border-b-2 border-foreground"
-            : "text-foreground/70 hover:text-foreground border-b-2 border-transparent",
-        )}
-      >
-        {label}
-      </button>
-    );
-  };
-
   const sideItem = (id: AdminSection, label: string) => {
     const active = activeSection === id;
     return (
@@ -1486,12 +1057,12 @@ export function AdminPanel({
               </div>
             </div>
 
-            <div className="mt-4 grid gap-1">
+            <div className="mt-4 grid grid-cols-2 gap-1 lg:grid-cols-1">
               {mode === "attendanceOnly" ? (
                 <>{sideItem("attendance", "Asistencias")}</>
               ) : (
                 <>
-                  {sideItem("users", "Usuarios")}
+                  {sideItem("users", "Integrantes")}
                   {sideItem("courses", "Cursos")}
                   {sideItem("divisions", "Divisiones")}
                   {sideItem("ranks", "Rangos")}
@@ -1523,27 +1094,18 @@ export function AdminPanel({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground">
-                      {mode === "attendanceOnly" ? "ASISTENCIAS" : "ADMINISTRADOR"}
+                      {mode === "attendanceOnly" ? "Asistencias" : "Administración"}
                     </h1>
                     <p className="mt-1 text-sm leading-6 text-foreground/70">
-                      {mode === "attendanceOnly" ? "Carga de asistencias por fecha." : "Gestión de usuarios y recursos."}
+                      {mode === "attendanceOnly" ? "Carga de asistencias por fecha." : "Integrantes, cursos, rangos y asistencias."}
                     </p>
                   </div>
 
-                  {mode === "full" ? (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {topTab("users", "Usuarios")}
-                      {topTab("courses", "Cursos")}
-                      {topTab("divisions", "Divisiones")}
-                      {topTab("ranks", "Rangos")}
-                      {topTab("attendance", "Asistencias")}
-                    </div>
-                  ) : null}
                 </div>
 
                 {mode === "full" ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <StatCard label="Usuarios" value={stats.users} />
+                    <StatCard label="Integrantes" value={stats.users} />
                     <StatCard label="Cursos" value={stats.courses} />
                     <StatCard label="Divisiones" value={stats.divisions} />
                     <StatCard label="Rangos" value={stats.ranks} />
@@ -1553,7 +1115,7 @@ export function AdminPanel({
                 {error ? (
                   <div className="rounded-xl border border-foreground/10 bg-background/30 p-4">
                     <p className="text-sm text-foreground">
-                      <span className="font-medium">Error:</span> {error}
+                      {error}
                     </p>
                   </div>
                 ) : null}
@@ -1562,344 +1124,21 @@ export function AdminPanel({
           </Reveal>
 
           {activeSection === "users" ? (
-            <div className="mt-6 grid grid-cols-1 gap-6">
-              <Card delay={0.08}>
-                <div className="flex flex-col gap-4">
-                  <div>
-                    <h2 className="text-lg font-semibold tracking-tight text-foreground">Gestión de Usuarios</h2>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-                    <div className="lg:col-span-3">
-                      <Select value={userRoleFilter} onChange={(e) => setUserRoleFilter(e.target.value as UserRole | "all")} disabled={busy}>
-                        <option value="all">Todos los roles</option>
-                        <option value="user">user</option>
-                        <option value="moderator">moderator</option>
-                        <option value="infraestructura">infraestructura</option>
-                        <option value="formacion">formacion</option>
-                        <option value="super_admin">super_admin</option>
-                      </Select>
-                    </div>
-                    <div className="lg:col-span-3">
-                      <Select value={userDivisionFilter} onChange={(e) => setUserDivisionFilter(e.target.value)} disabled={busy}>
-                        <option value="all">Todas las divisiones</option>
-                        {divisionOptions.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                    <div className="lg:col-span-3">
-                      <Select value={userStatusFilter} onChange={(e) => setUserStatusFilter(e.target.value as "all" | "active" | "inactive")} disabled={busy}>
-                        <option value="all">Todos los estados</option>
-                        <option value="active">Activos</option>
-                        <option value="inactive">Inactivos</option>
-                      </Select>
-                    </div>
-                    <div className="lg:col-span-3">
-                      <Input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Buscar" disabled={busy} />
-                    </div>
-                  </div>
-
-                  <div className="overflow-hidden rounded-2xl border border-foreground/10">
-                    <div className="bg-background">
-                      <div className="grid grid-cols-1 divide-y divide-foreground/10">
-                        {pagedUsers.length ? (
-                          pagedUsers.map((u, idx) => {
-                            const selected = u.id === selectedUserId;
-                            const division = String(u.division ?? "");
-                            const rankName = u.rank?.name ?? "";
-                            const avatarSrc = rankName ? resolveRankImage(rankName, division) : "";
-                            const isActive = !u.deletedAt;
-                            const canToggleRole = u.role === "user" || u.role === "moderator";
-                            const displayName = preferredUserName(u);
-
-                            return (
-                              <div
-                                key={u.id}
-                                className={cn(
-                                  "px-4 py-3 transition-colors",
-                                  selected ? "bg-emerald-500/10" : "bg-background hover:bg-foreground/5",
-                                )}
-                              >
-                                <div className="flex items-start justify-between gap-4">
-                                  <div className="flex min-w-0 items-start gap-3">
-                                    <p className={cn("pt-1 text-xs font-semibold", selected ? "text-emerald-200" : "text-foreground/60")}>
-                                      #{(userPage - 1) * USERS_PAGE_SIZE + idx + 1}
-                                    </p>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => setSelectedUserId(u.id)}
-                                      className="flex min-w-0 items-center gap-3 text-left"
-                                      disabled={busy}
-                                    >
-                                      <div
-                                        className={cn(
-                                          "relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border",
-                                          selected ? "border-emerald-400/40 bg-emerald-500/10" : "border-foreground/10 bg-foreground/5",
-                                        )}
-                                        aria-hidden="true"
-                                      >
-                                        {avatarSrc ? (
-                                          <Image src={avatarSrc} alt="" fill sizes="48px" className="object-contain" />
-                                        ) : (
-                                          <span className="text-xs font-semibold text-foreground/80">{initials(displayName)}</span>
-                                        )}
-                                      </div>
-
-                                      <div className="min-w-0">
-                                        <p title={displayName} className="truncate text-sm font-semibold text-foreground">
-                                          {displayName}
-                                        </p>
-                                        <p title={`ID ${u.id} — ${u.email}`} className="truncate text-xs text-foreground/60">
-                                          ID {u.id} — {u.email}
-                                        </p>
-                                      </div>
-                                    </button>
-                                  </div>
-
-                                  <div className="flex shrink-0 items-center gap-2">
-                                    <IconButton
-                                      type="button"
-                                      onClick={() => setSelectedUserId(u.id)}
-                                      disabled={busy}
-                                      title="Editar"
-                                      className={selected ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-100" : undefined}
-                                    >
-                                      <Pencil className="h-4 w-4" />
-                                    </IconButton>
-
-                                    <IconButton
-                                      type="button"
-                                      onClick={() => {
-                                        if (!canToggleRole) return;
-                                        const nextRole = u.role === "moderator" ? "user" : "moderator";
-                                        onSetRole(u.id, nextRole);
-                                      }}
-                                      disabled={busy || !canToggleRole}
-                                      title={canToggleRole ? "Alternar rol user/moderator" : "Alternar solo aplica a user/moderator"}
-                                    >
-                                      <Shield className="h-4 w-4" />
-                                    </IconButton>
-
-                                    {u.deletedAt ? (
-                                      <IconButton
-                                        type="button"
-                                        onClick={() => onRestore(u.id)}
-                                        disabled={busy}
-                                        title="Dar de alta"
-                                        className="border-emerald-400/30 bg-emerald-500/10 text-emerald-100"
-                                      >
-                                        <RotateCcw className="h-4 w-4" />
-                                      </IconButton>
-                                    ) : (
-                                      <IconButton
-                                        type="button"
-                                        onClick={() => onDeactivate(u.id)}
-                                        disabled={busy}
-                                        title="Dar de baja"
-                                        className="border-reserve/30 bg-reserve/10 text-reserve"
-                                      >
-                                        <Ban className="h-4 w-4" />
-                                      </IconButton>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="mt-3 flex flex-wrap items-center gap-2">
-                                  <Pill>{u.rank?.name ?? "(sin rango)"}</Pill>
-                                  <Pill className="text-foreground/80">{division || "—"}</Pill>
-                                  <RoleBadge role={u.role} />
-                                  <StatusBadge active={isActive} />
-                                </div>
-                              </div>
-                            );
-                          })
-                        ) : (
-                          <div className="px-4 py-8 text-center text-sm text-foreground/70">No hay usuarios para mostrar.</div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs text-foreground/60">
-                      {filteredUsers.length ? (
-                        <>
-                          Mostrando {(userPage - 1) * USERS_PAGE_SIZE + 1}–{Math.min(userPage * USERS_PAGE_SIZE, filteredUsers.length)} de {filteredUsers.length}
-                        </>
-                      ) : (
-                        <>Mostrando 0 de 0</>
-                      )}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="subtle"
-                        onClick={() => setUserPage((p) => Math.max(1, p - 1))}
-                        disabled={userPage <= 1}
-                      >
-                        Anterior
-                      </Button>
-                      <p className="text-xs text-foreground/60">
-                        Página {userPage} de {userPageCount}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="subtle"
-                        onClick={() => setUserPage((p) => Math.min(userPageCount, p + 1))}
-                        disabled={userPage >= userPageCount}
-                      >
-                        Siguiente
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-
-              <Card delay={0.12}>
-                <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">Permisos y cursos</h2>
-                  <p className="mt-1 text-sm text-foreground/70">Rol, rango y cursos aprobados del usuario.</p>
-                </div>
-
-                {selectedUser ? (
-                  <div className="mt-5 grid grid-cols-1 gap-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <ControlBase className="p-4">
-                        <p className="text-sm font-medium text-foreground">Rol</p>
-                        <p className="mt-1 text-xs text-foreground/70">Asignar permisos al usuario.</p>
-                        <div className="mt-3 flex gap-3">
-                          <Select value={roleDraft} onChange={(e) => setRoleDraft(e.target.value as UserRole)} disabled={busy}>
-                            <option value="user">user</option>
-                            <option value="moderator">moderator</option>
-                            <option value="infraestructura">infraestructura</option>
-                            <option value="formacion">formacion</option>
-                          </Select>
-                          <Button type="button" onClick={onSaveRole} disabled={busy || !roleDraft || roleDraft === selectedUser.role}>
-                            Guardar
-                          </Button>
-                        </div>
-                      </ControlBase>
-
-                      <ControlBase className="p-4">
-                        <p className="text-sm font-medium text-foreground">Rango</p>
-                        <p className="mt-1 text-xs text-foreground/70">Asignar o dejar sin rango.</p>
-                        <div className="mt-3 flex gap-3">
-                          <Select
-                            value={rankIdDraft === null ? "" : rankIdDraft}
-                            onChange={(e) => {
-                              const v = e.target.value;
-                              setRankIdDraft(v === "" ? null : Number(v));
-                            }}
-                            disabled={busy}
-                          >
-                            <option value="">Sin rango</option>
-                            {ranks
-                              .slice()
-                              .sort((a, b) => (a.sortOrder - b.sortOrder) || (a.id - b.id))
-                              .map((r) => (
-                                <option key={r.id} value={r.id}>
-                                  {r.name} ({String(r.division ?? "fenix")})
-                                </option>
-                              ))}
-                          </Select>
-                          <Button
-                            type="button"
-                            onClick={onSaveRank}
-                            disabled={
-                              busy ||
-                              (typeof selectedUser.rankId === "number" ? selectedUser.rankId : null) ===
-                                (typeof rankIdDraft === "number" ? rankIdDraft : null)
-                            }
-                          >
-                            Guardar
-                          </Button>
-                        </div>
-                      </ControlBase>
-                    </div>
-
-                    <ControlBase className="p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium text-foreground">Cursos aprobados</p>
-                          <p className="mt-1 text-xs text-foreground/70">Cambiar estado aprobado/no aprobado.</p>
-                        </div>
-                        <Button type="button" variant="subtle" onClick={loadApproved} disabled={busy}>
-                          Recargar
-                        </Button>
-                      </div>
-
-                      <div className="mt-4">
-                        {courses.length ? (
-                          <div className="max-h-80 space-y-2 overflow-auto pr-1">
-                            {courses.map((c) => {
-                              const checked = approvedCourseIds.has(c.id);
-                              return (
-                                <label
-                                  key={c.id}
-                                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-foreground/10 bg-background/20 px-3 py-2"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    className="mt-1 h-4 w-4"
-                                    checked={checked}
-                                    disabled={busy}
-                                    onChange={() => onToggleCourse(c.id)}
-                                  />
-                                  <span className="text-sm text-foreground">
-                                    {c.code} — {c.name}
-                                  </span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-foreground/70">No hay cursos para mostrar.</p>
-                        )}
-                      </div>
-                    </ControlBase>
-
-                    <ControlBase className="p-4">
-                      <p className="text-sm font-medium text-foreground">Asistencias</p>
-                      <p className="mt-1 text-xs text-foreground/70">Sumar asistencias en misión y entrenamientos.</p>
-
-                      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div className="space-y-2">
-                          <FieldLabel>Misión</FieldLabel>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={missionAttendanceDraft}
-                            onChange={(e) => setMissionAttendanceDraft(e.target.value)}
-                            disabled={busy}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <FieldLabel>Entrenamiento</FieldLabel>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={trainingAttendanceDraft}
-                            onChange={(e) => setTrainingAttendanceDraft(e.target.value)}
-                            disabled={busy}
-                          />
-                        </div>
-                        <div className="flex items-end">
-                          <Button type="button" onClick={onSaveAttendance} disabled={busy} className="w-full">
-                            Guardar
-                          </Button>
-                        </div>
-                      </div>
-                    </ControlBase>
-                  </div>
-                ) : (
-                  <p className="mt-5 text-sm text-foreground/70">Seleccioná un usuario para habilitar edición.</p>
-                )}
-              </Card>
-            </div>
+            <MembersManager
+              members={users}
+              ranks={ranks}
+              courses={courses}
+              busy={busy}
+              backendBaseUrl={backendBaseUrl}
+              accessToken={accessToken}
+              selfId={selfId}
+              onSaved={(updated) => {
+                setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+                logAudit("Editar integrante", updated.name);
+              }}
+              onDeactivate={onDeactivate}
+              onRestore={onRestore}
+            />
           ) : null}
 
           {activeSection === "attendance" ? (
@@ -2169,7 +1408,7 @@ export function AdminPanel({
               <Card delay={0.08}>
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-foreground">Cursos</h2>
-                  <p className="mt-1 text-sm text-foreground/70">Crear y modificar cursos.</p>
+                  <p className="mt-1 text-sm text-foreground/70">Crear y modificar cursos. El nombre de los que están en la planilla se cambia en la planilla. Para aprobarle cursos a alguien, entrá en Integrantes.</p>
                 </div>
 
                 <div className="mt-5 grid grid-cols-1 gap-4">
@@ -2318,7 +1557,7 @@ export function AdminPanel({
               <Card delay={0.08}>
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-foreground">Rangos</h2>
-                  <p className="mt-1 text-sm text-foreground/70">Crear y modificar rangos.</p>
+                  <p className="mt-1 text-sm text-foreground/70">Crear y modificar rangos. El nivel de los que están en la planilla se cambia en la planilla. Para darle un rango a alguien, entrá en Integrantes.</p>
                 </div>
 
                 <div className="mt-5 grid grid-cols-1 gap-4">
@@ -2564,7 +1803,6 @@ export function AdminPanel({
                                     type="button"
                                     variant="subtle"
                                     onClick={() => {
-                                      setUserDivisionFilter(d.division === "(Sin división)" ? "all" : d.division);
                                       setActiveSection("users");
                                     }}
                                   >

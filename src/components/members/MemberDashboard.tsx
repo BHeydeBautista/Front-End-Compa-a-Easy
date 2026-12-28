@@ -7,6 +7,7 @@ import { CourseShowcase, type CourseEntry } from "@/components/members/CourseSho
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { LinkRosterAccount, MemberProgress, type MemberProgressData } from "@/components/members/MemberProgress";
+import { EditMemberButton } from "@/components/admin/EditMemberButton";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { Pencil } from "lucide-react";
 import Cropper, { type Area } from "react-easy-crop";
@@ -53,6 +54,8 @@ export function MemberDashboard(props: {
   courseLogos: Record<string, string>;
   readOnly?: boolean;
   showPrivateDetails?: boolean;
+  /** Un administrador mirando el perfil: puede editarlo. */
+  adminEdit?: { userId: number; isSelf: boolean } | null;
 }) {
   const reduceMotion = useReducedMotion();
   const router = useRouter();
@@ -70,6 +73,7 @@ export function MemberDashboard(props: {
     courseLogos,
     readOnly = false,
     showPrivateDetails = true,
+    adminEdit = null,
   } = props;
 
   const [form, setForm] = useState(() => ({
@@ -557,6 +561,8 @@ export function MemberDashboard(props: {
                     ) : null}
                   </div>
                 </div>
+
+                {adminEdit ? <EditMemberButton {...adminEdit} {...api} /> : null}
 
                 {(avatarUrl || member.escudoImg) ? (
                   <motion.div

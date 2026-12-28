@@ -1,4 +1,5 @@
 import { Section } from "@/components/ui/Section";
+import { AttendanceRanking } from "@/components/calendar/AttendanceRanking";
 import { fetchPublic } from "@/lib/public-backend";
 
 export const revalidate = 60;
@@ -42,6 +43,9 @@ export default async function AsistenciasPage() {
           {sessions ? "Todavía no hay sesiones registradas." : "No pudimos traer las sesiones. Probá de nuevo en un rato."}
         </p>
       ) : (
+        <>
+        <AttendanceRanking sessions={sessions} />
+        <h3 className="mb-4 mt-12 text-lg font-semibold text-foreground">Sesiones</h3>
         <ul className="space-y-4">
           {sessions.map((s) => (
             <li key={s.id} className="rounded-2xl border border-foreground/10 bg-background p-6">
@@ -74,6 +78,7 @@ export default async function AsistenciasPage() {
             </li>
           ))}
         </ul>
+        </>
       )}
     </Section>
   );

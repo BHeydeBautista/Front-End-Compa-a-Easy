@@ -255,6 +255,7 @@ export default async function DashboardPage() {
       }}
       progress={data.user?.progress ?? null}
       canLinkRoster={data.user?.inRoster === false}
+      adminEdit={role === "super_admin" ? { userId, isSelf: true } : null}
       canEditGallery={role === "editor" || role === "moderator" || role === "super_admin"}
       courseCatalog={courseCatalog}
       courseLogos={courseLogos}

@@ -1,5 +1,8 @@
 "use client";
 
+import { Search } from "lucide-react";
+import { useState } from "react";
+import { plain } from "@/components/admin/member-types";
 import { Section } from "@/components/ui/Section";
 import { fadeStyles } from "./company-members-hierarchy/styles";
 import { buildCategoryGroups } from "./company-members-hierarchy/utils";
@@ -14,7 +17,10 @@ export default function CompanyMembersHierarchy({
 }: {
   members: ActiveMemberInput[];
 }) {
-  const categoryGroups = buildCategoryGroups(members);
+  const [query, setQuery] = useState("");
+  const q = plain(query.trim());
+  const shown = q ? members.filter((m) => plain(m.name).includes(q) || plain(m.rank).includes(q)) : members;
+  const categoryGroups = buildCategoryGroups(shown);
 
   return (
     <main className="relative min-h-[calc(100vh-64px)] overflow-hidden">
@@ -37,6 +43,25 @@ export default function CompanyMembersHierarchy({
         title="Personal Activo"
         subtitle="Estructura táctica por categoría, división y rango."
       >
+        <div className="relative mx-auto mb-8 max-w-md">
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/50"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Buscar integrante"
+            placeholder="Buscar por nombre o rango"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-11 w-full rounded-full border border-foreground/15 bg-background/70 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
+          />
+        </div>
+        {q && !shown.length ? (
+          <p role="status" className="py-8 text-center text-sm text-foreground/70">
+            Nadie coincide con la búsqueda.
+          </p>
+        ) : null}
         <div className="grid gap-10">
           {categoryGroups.map((category) => (
             <CategoryPanel key={category.title} title={category.title}>

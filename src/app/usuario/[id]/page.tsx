@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { MemberDashboard, type MemberDashboardCourseCatalog } from "@/components/members/MemberDashboard";
+import type { MemberProgressData } from "@/components/members/MemberProgress";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { resolveRankImage } from "@/lib/rank-images";
 import fs from "node:fs";
@@ -75,6 +76,24 @@ function resolveCourseLogo(courseCode: string) {
   return courseLogoByKey[key] ?? null;
 }
 
+type AdminProfileResponse = {
+  user: Omit<PublicProfileResponse, "courses"> & {
+    publicName: string | null;
+    role: string;
+    steamName: string | null;
+    whatsappName: string | null;
+    phoneNumber: string | null;
+    discord: string | null;
+    missionAttendanceCount: number;
+    trainingAttendanceCount: number;
+    progress?: MemberProgressData | null;
+  };
+  courses: {
+    approved: Array<{ course: { code: string; name: string } | null }>;
+    available: Array<{ code: string; name: string }>;
+  };
+};
+
 type PublicProfileResponse = {
   id: number;
   name: string;
@@ -132,7 +151,12 @@ export default async function UsuarioPerfilPublicoPage({
     redirect("/api/auth/logout?next=/unete");
   }
 
-  const response = await fetch(`${backendBaseUrl}/profiles/${userId}`, {
+  // El administrador ve el perfil completo, igual que su dueño, y lo puede editar.
+  const sessionUser = (session as any).user;
+  const isAdmin = String(sessionUser?.role ?? "").toLowerCase() === "super_admin";
+  const endpoint = isAdmin ? `/users/${userId}/courses/dashboard` : `/profiles/${userId}`;
+
+  const response = await fetch(`${backendBaseUrl}${endpoint}`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -148,11 +172,16 @@ export default async function UsuarioPerfilPublicoPage({
     redirect("/dashboard");
   }
 
-  const data = (await response.json()) as PublicProfileResponse;
-
-  const approved = data.courses?.approved ?? [];
+  const json = (await response.json()) as PublicProfileResponse | AdminProfileResponse;
+  const full = "user" in json ? json : null;
+  const data = "user" in json ? json.user : json;
+  const approved =
+    "user" in json
+      ? json.courses.approved.flatMap((a) => (a.course ? [a.course] : []))
+      : (json.courses?.approved ?? []);
+  const available = full?.courses.available ?? [];
   const courseCatalog: MemberDashboardCourseCatalog = {};
-  for (const c of approved) {
+  for (const c of [...approved, ...available]) {
     if (c?.code) courseCatalog[c.code] = c.name ?? c.code;
   }
 
@@ -183,19 +212,19 @@ export default async function UsuarioPerfilPublicoPage({
         categoria: prettyCategory(data.category),
         cursosAprobados: approved.map((c) => c.code).filter(Boolean),
         asistencias: {
-          misiones: 0,
-          entrenamientos: 0,
+          misiones: full?.user.missionAttendanceCount ?? 0,
+          entrenamientos: full?.user.trainingAttendanceCount ?? 0,
         },
         escudoImg: "/brand/logo2.png",
       }}
       profile={{
         name: data.name ?? "",
-        publicName: null,
-        role: null,
-        steamName: null,
-        whatsappName: null,
-        phoneNumber: null,
-        discord: null,
+        publicName: full?.user.publicName ?? null,
+        role: full?.user.role ?? null,
+        steamName: full?.user.steamName ?? null,
+        whatsappName: full?.user.whatsappName ?? null,
+        phoneNumber: full?.user.phoneNumber ?? null,
+        discord: full?.user.discord ?? null,
         avatarPublicId: data.avatarPublicId ?? null,
         backgroundPublicId: data.backgroundPublicId ?? null,
       }}
@@ -206,7 +235,9 @@ export default async function UsuarioPerfilPublicoPage({
       courseCatalog={courseCatalog}
       courseLogos={courseLogos}
       readOnly
-      showPrivateDetails={false}
+      showPrivateDetails={isAdmin}
+      progress={full?.user.progress ?? null}
+      adminEdit={isAdmin ? { userId, isSelf: Number(sessionUser?.id) === userId } : null}
     />
   );
 }

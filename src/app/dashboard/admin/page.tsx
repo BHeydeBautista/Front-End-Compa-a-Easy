@@ -16,7 +16,7 @@ export default async function AdminDashboardPage() {
   if (!session) redirect("/api/auth/logout?next=/unete");
 
   const sessionLike = session as unknown as {
-    user?: { role?: unknown };
+    user?: { id?: unknown; role?: unknown };
     accessToken?: unknown;
   };
 
@@ -38,6 +38,10 @@ export default async function AdminDashboardPage() {
   }
 
   return (
-    <AdminPanel backendBaseUrl={backendBaseUrl} accessToken={accessToken} />
+    <AdminPanel
+      backendBaseUrl={backendBaseUrl}
+      accessToken={accessToken}
+      selfId={Number(sessionLike.user?.id) || null}
+    />
   );
 }

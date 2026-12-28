@@ -15,6 +15,8 @@ const DAYS: Record<number, EventKind | undefined> = {
   6: "entrenamiento",
 };
 
+export const WEEKLY_MISSIONS = Object.values(DAYS).filter((k) => k === "mision").length;
+
 export const EVENT_LABEL: Record<EventKind, string> = {
   mision: "Misión",
   entrenamiento: "Entrenamiento",

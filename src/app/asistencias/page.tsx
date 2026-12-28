@@ -1,6 +1,8 @@
 import { Section } from "@/components/ui/Section";
+import { fetchPublic } from "@/lib/public-backend";
 
 export const revalidate = 60;
+export const maxDuration = 60;
 
 type ServerSession = {
   id: number;
@@ -19,23 +21,6 @@ const TIPO: Record<string, string> = {
   "Fuera de dia": "Fuera de calendario",
 };
 
-async function getSessions(): Promise<ServerSession[] | null> {
-  const base = (
-    process.env.AUTH_BACKEND_URL ??
-    (process.env.NODE_ENV !== "production" ? "http://localhost:3001" : "")
-  ).replace(/\/+$/, "");
-  if (!base) return null;
-  try {
-    const res = await fetch(`${base}/public/sessions`, {
-      next: { revalidate },
-      signal: AbortSignal.timeout(8000),
-    });
-    return res.ok ? ((await res.json()) as ServerSession[]) : null;
-  } catch {
-    return null;
-  }
-}
-
 const fecha = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-AR", {
     weekday: "long",
@@ -45,7 +30,7 @@ const fecha = (iso: string) =>
   });
 
 export default async function AsistenciasPage() {
-  const sessions = await getSessions();
+  const sessions = await fetchPublic<ServerSession[]>("/public/sessions", revalidate);
 
   return (
     <Section

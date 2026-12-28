@@ -9,6 +9,7 @@ import { motion } from "motion/react";
 import { resolveRankImage } from "@/lib/rank-images";
 import { apiRequest } from "@/lib/api-client";
 import { CampaignsManager } from "./CampaignsManager";
+import { TeamBuilder } from "./TeamBuilder";
 import { MembersManager } from "./MembersManager";
 import type { AdminMember, AdminRank } from "./member-types";
 
@@ -275,7 +276,7 @@ function guessRankCategory(rankName: string): string {
   return "";
 }
 
-type AdminSection = "users" | "campaigns" | "courses" | "divisions" | "ranks" | "attendance" | "audit" | "settings";
+type AdminSection = "users" | "teams" | "campaigns" | "courses" | "divisions" | "ranks" | "attendance" | "audit" | "settings";
 
 type AdminPanelMode = "full" | "attendanceOnly";
 
@@ -1064,6 +1065,7 @@ export function AdminPanel({
               ) : (
                 <>
                   {sideItem("users", "Integrantes")}
+                  {sideItem("teams", "Equipos de fuego")}
                   {sideItem("campaigns", "Campañas y medallas")}
                   {sideItem("courses", "Cursos")}
                   {sideItem("divisions", "Divisiones")}
@@ -1141,6 +1143,10 @@ export function AdminPanel({
               onDeactivate={onDeactivate}
               onRestore={onRestore}
             />
+          ) : null}
+
+          {activeSection === "teams" && users.length ? (
+            <TeamBuilder members={users} backendBaseUrl={backendBaseUrl} accessToken={accessToken} onSaved={loadBase} />
           ) : null}
 
           {activeSection === "campaigns" ? (

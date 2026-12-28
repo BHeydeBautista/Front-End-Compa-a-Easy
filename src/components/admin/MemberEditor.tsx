@@ -35,6 +35,38 @@ type Draft = {
   courses: Set<number>;
 };
 
+/** Con qué correo entra a la página, para decírselo a quien no se acuerda. */
+function LoginEmail({ member: { email, rosterKey, linkedAt } }: { member: AdminMember }) {
+  const [copied, setCopied] = useState(false);
+  const waiting = Boolean(rosterKey && !linkedAt);
+  if (email.endsWith(".invalid")) {
+    return <p className="text-sm leading-6 text-foreground/85">Todavía no entró a la página y la planilla no tiene su correo. Entra con cualquier cuenta de Google y pone su código de legajo.</p>;
+  }
+  return (
+    <section aria-label="Correo con el que entra" className="rounded-2xl border border-foreground/15 p-4">
+      <p className="text-sm text-foreground/75">{waiting ? "Todavía no entró. Correo de la planilla:" : "Entra a la página con este correo:"}</p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-w-0 break-all text-base font-semibold text-foreground">{email}</p>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() =>
+            navigator.clipboard.writeText(email).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            )
+          }
+        >
+          <span role="status">{copied ? "Copiado" : "Copiar"}</span>
+        </button>
+      </div>
+      <p className="mt-1 text-sm leading-6 text-foreground/85">
+        {waiting ? "Si entra con esa cuenta de Google, su legajo aparece solo. Con otra, necesita su código." : "Con otra cuenta no le aparece su legajo."}
+      </p>
+    </section>
+  );
+}
+
 const TEAM_ROLES = ["Líder de equipo", "Líder de equipo suplente", "Integrante"];
 
 const toDraft = (m: AdminMember): Draft => ({
@@ -240,6 +272,7 @@ export function MemberEditor({
         </header>
 
         <div className="flex-1 space-y-8 overflow-y-auto px-5 py-6">
+          <LoginEmail member={base} />
           <section className="grid gap-4 sm:grid-cols-2">
             <Field label="Rango">
               <select

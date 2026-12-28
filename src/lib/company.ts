@@ -1,4 +1,7 @@
 import { fetchPublic } from "@/lib/public-backend";
+import { key } from "@/lib/text-key";
+
+export { key };
 
 // Hojas de consulta de la planilla (las manda la notebook cada 30 minutos).
 export type CompanyRank = {
@@ -80,15 +83,6 @@ export async function fetchCompany(): Promise<Company | null> {
   const data = await fetchPublic<Response>("/public/company", COMPANY_REVALIDATE);
   return data?.compania ? { sheets: data.compania, members: data.integrantes } : null;
 }
-
-/** Igual que `plain` del backend: así se comparan nombres, grados y códigos. */
-export const key = (value: string | null | undefined) =>
-  String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 export const slug = (value: string) => key(value).replace(/ /g, "-");
 

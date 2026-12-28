@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import { MemberEditor } from "./MemberEditor";
@@ -21,7 +21,7 @@ export function EditMemberButton({
   backendBaseUrl: string;
   accessToken: string;
 }) {
-  const router = useRouter();
+  const refresh = useRefresh();
   const [data, setData] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export function EditMemberButton({
           isSelf={isSelf}
           backendBaseUrl={backendBaseUrl}
           accessToken={accessToken}
-          onSaved={() => router.refresh()}
+          onSaved={() => refresh()}
           onClose={() => setData(null)}
         />
       ) : null}

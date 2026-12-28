@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { NoticeBell } from "@/components/layout/NoticeBell";
 import { useViewer } from "@/lib/use-member";
 
 function withTimeout<T>(promise: Promise<T>, ms: number) {
@@ -28,7 +29,7 @@ function getInitials(value: string) {
 
 export function Navbar() {
   const { data: session, status } = useSession();
-  const { member, photo } = useViewer();
+  const { member, photo, notices } = useViewer();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -48,10 +49,11 @@ export function Navbar() {
   const links = [
     { text: "Inicio", url: "/" },
     { text: "Compañía", url: "/compania" },
-    { text: "Sobre nosotros", url: "/sobre" },
+    // A quien ya es integrante le sirven más los servidores y el calendario (queda en el pie).
+    ...(member ? [] : [{ text: "Sobre nosotros", url: "/sobre" }]),
     { text: "Reglas", url: "/reglas" },
     { text: "Miembros", url: "/miembros" },
-    ...(member ? [{ text: "Calendario", url: "/calendario" }] : []),
+    ...(member ? [{ text: "Servidores", url: "/servidores" }, { text: "Calendario", url: "/calendario" }] : []),
   ];
 
   const sessionUserIdRaw = (session?.user as any)?.id;
@@ -99,6 +101,8 @@ export function Navbar() {
       links={links}
       rightComponent={
         isAuthenticated ? (
+          <div className="flex items-center gap-2">
+          {member ? <NoticeBell notices={notices} /> : null}
           <div
             ref={menuRef}
             className="relative"
@@ -225,6 +229,7 @@ export function Navbar() {
                 </button>
               </div>
             ) : null}
+          </div>
           </div>
         ) : (
           <a

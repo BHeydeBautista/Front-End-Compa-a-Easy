@@ -393,7 +393,7 @@ export function FormationPanel({
           <ControlBase className="p-4">
             <h2 className="text-sm font-medium text-foreground">Diplomas de {selectedCourse.code}</h2>
             <p className="mt-1 text-sm text-foreground/75">
-              Subí la imagen del diploma de cada persona que aprobó el curso. La ven esa persona, los instructores del curso y los administradores.
+              Subí la imagen del diploma de cada persona que aprobó el curso. También puede cargarla cada uno desde su perfil. La ven esa persona, los instructores del curso y los administradores.
             </p>
             {/* Se vuelve a armar al cambiar de curso o al aprobar a alguien. */}
             <DiplomaManager

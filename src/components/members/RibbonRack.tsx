@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useState } from "react";
 import { Medal } from "@/components/campaigns/Medal";
 import type { CourseEntry } from "@/components/members/CourseShowcase";
+import { DiplomaUpload, type DiplomaOwner } from "@/components/members/DiplomaUpload";
 import { campaignDates, mapName, type Campaign } from "@/lib/campaigns";
 import { campaignRibbon, courseRibbon, type Band } from "@/lib/ribbons";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ type Item = {
   detail: string | null;
   text: string | null;
   diploma?: string | null;
+  courseId?: number;
   link: { href: string; label: string };
 };
 
@@ -46,7 +48,7 @@ const anchor = (code: string) =>
     .replace(/ /g, "-");
 
 /** Una fila de cintas. La que se toca se abre debajo con su medalla completa. */
-function Rack({ items, campaign = false, open, onOpen }: { items: Item[]; campaign?: boolean; open: string | null; onOpen: (id: string | null) => void }) {
+function Rack({ items, campaign = false, owner = null, open, onOpen }: { items: Item[]; campaign?: boolean; owner?: DiplomaOwner | null; open: string | null; onOpen: (id: string | null) => void }) {
   return (
     <ul
       className={cn(
@@ -87,12 +89,14 @@ function Rack({ items, campaign = false, open, onOpen }: { items: Item[]; campai
                     {r.link.label}
                   </Link>
                 </div>
+                {r.diploma !== undefined ? (
+                <div className="flex w-full max-w-sm flex-col items-center gap-1 text-center sm:ml-auto sm:w-72 sm:shrink-0">
                 {r.diploma ? (
                   <a
                     href={`/api/diploma/${r.diploma}`}
                     target="_blank"
                     rel="noopener"
-                    className="group w-full max-w-sm rounded-lg text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground sm:ml-auto sm:w-72 sm:shrink-0"
+                    className="group w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- es privado y ya viene achicado */}
                     <img src={`/api/diploma/${r.diploma}`} alt={`Diploma: ${r.title}`} className="w-full rounded-lg border border-foreground/15" />
@@ -100,8 +104,11 @@ function Rack({ items, campaign = false, open, onOpen }: { items: Item[]; campai
                       Ver diploma en grande
                     </span>
                   </a>
-                ) : r.diploma === null ? (
-                  <p className="text-sm text-foreground/75 sm:ml-auto sm:w-40 sm:shrink-0">El diploma todavía no está cargado.</p>
+                ) : (
+                  <p className="text-sm text-foreground/85">El diploma todavía no está cargado.</p>
+                )}
+                {owner && r.courseId ? <DiplomaUpload owner={owner} courseId={r.courseId} course={r.title} loaded={Boolean(r.diploma)} /> : null}
+                </div>
                 ) : null}
               </li>
             ) : null}
@@ -113,7 +120,7 @@ function Rack({ items, campaign = false, open, onOpen }: { items: Item[]; campai
 }
 
 /** Condecoraciones: arriba las campañas terminadas, con borde dorado; abajo los cursos. */
-export function RibbonRack({ campaigns, courses, userId, isSelf }: { campaigns: Campaign[]; courses: CourseEntry[]; userId: number; isSelf: boolean }) {
+export function RibbonRack({ campaigns, courses, userId, isSelf, owner = null }: { campaigns: Campaign[]; courses: CourseEntry[]; userId: number; isSelf: boolean; owner?: DiplomaOwner | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const won: Item[] = campaigns
     .filter((c) => c.medallas.includes(userId))
@@ -140,6 +147,7 @@ export function RibbonRack({ campaigns, courses, userId, isSelf }: { campaigns: 
     detail: `Curso ${c.abbr}`,
     text: c.does ?? null,
     diploma: c.diploma,
+    courseId: c.courseId,
     link: { href: `/compania/cursos#${anchor(c.abbr)}`, label: "Ver el curso" },
   }));
 
@@ -165,7 +173,7 @@ export function RibbonRack({ campaigns, courses, userId, isSelf }: { campaigns: 
         <>
           <h3 className="mt-6 text-sm font-semibold text-foreground">Cursos</h3>
           <div className="mt-2">
-            <Rack items={passed} open={open} onOpen={setOpen} />
+            <Rack items={passed} owner={owner} open={open} onOpen={setOpen} />
           </div>
         </>
       ) : null}

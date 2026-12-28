@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import type { ArmaUnitStatus } from "@/lib/arma-unit";
 import type { CampaignsOverview } from "@/lib/campaigns";
+import type { Notice } from "@/lib/notices";
 
 export type PlannedCourse = { codigo: string; nombre: string; instructor: string | null; frecuencia: string | null };
 
@@ -36,6 +37,17 @@ async function accessOf(session: Session): Promise<{ access: MemberAccess; photo
   }
 }
 
+/** Para las llamadas que hace el navegador. Null si no hay sesión. */
+export async function currentApi() {
+  const session = await currentSession();
+  if (!session?.accessToken) return null;
+  return {
+    backendBaseUrl: (process.env.AUTH_BACKEND_URL ?? "http://localhost:3001").replace(/\/+$/, ""),
+    accessToken: session.accessToken,
+    role: String(session.user?.role ?? "").toLowerCase(),
+  };
+}
+
 /** Quien mira la página y su foto aprobada (para la barra de arriba). */
 export const currentViewer = async () => accessOf(await currentSession());
 
@@ -57,7 +69,9 @@ async function fetchForMembers<T>(path: string, fresh = false): Promise<T | null
 
 // El servidor solo se las da a integrantes. Null si no contestó o no tiene permiso.
 export const fetchSessions = <T>() => fetchForMembers<T[]>("/sessions");
-export const fetchCampaigns = () => fetchForMembers<CampaignsOverview>("/campaigns");
+export const fetchCampaigns = (fresh = false) => fetchForMembers<CampaignsOverview>("/campaigns", fresh);
+/** Al momento: un aviso recién publicado lo tienen que ver todos. */
+export const fetchNotices = () => fetchForMembers<Notice[]>("/notices", true);
 /** Al momento: quien se acaba de unir no tiene que seguir viendo el pedido. */
 export const fetchArmaUnit = () => fetchForMembers<ArmaUnitStatus>("/arma-unit/me", true);
 /** Cursos que tocan este mes. El servidor solo se los da a instructores y administradores. */

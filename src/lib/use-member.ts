@@ -2,22 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import type { Notice } from "@/lib/notices";
 
-type Viewer = { member: boolean; photo: string | null };
-const NOBODY: Viewer = { member: false, photo: null };
+type Viewer = { member: boolean; photo: string | null; notices: Notice[] };
+const NOBODY: Viewer = { member: false, photo: null, notices: [] };
 
 // Una sola consulta por cuenta aunque la pidan el menú, la portada y el pie.
 let asked: { token: string; answer: Promise<Viewer> } | null = null;
 
 // Se recuerda 10 minutos en la pestaña para no preguntar en cada página que se abre.
-const STORE = "quien-mira";
+const STORE = "quien-mira-2";
 const KEEP_MS = 10 * 60_000;
-const PHOTO_EVENT = "foto-de-perfil";
+const CHANGE_EVENT = "quien-mira";
 
 function remembered(token: string): Viewer | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORE) ?? "null") as (Viewer & { token: string; at: number }) | null;
-    return saved?.token === token.slice(-24) && Date.now() - saved.at < KEEP_MS ? { member: saved.member, photo: saved.photo } : null;
+    return saved?.token === token.slice(-24) && Date.now() - saved.at < KEEP_MS ? { member: saved.member, photo: saved.photo, notices: saved.notices ?? [] } : null;
   } catch {
     return null;
   }
@@ -40,8 +41,8 @@ function ask(token: string) {
       : fetch("/api/integrante", { cache: "no-store" })
           .then(async (res) => {
             if (!res.ok) throw new Error(String(res.status));
-            const { member, photo } = (await res.json()) as Partial<Viewer>;
-            return remember(token, { member: Boolean(member), photo: photo ?? null });
+            const { member, photo, notices } = (await res.json()) as Partial<Viewer>;
+            return remember(token, { member: Boolean(member), photo: photo ?? null, notices: notices ?? [] });
           })
           .catch(() => {
             asked = null;
@@ -52,13 +53,21 @@ function ask(token: string) {
   return asked.answer;
 }
 
-/** El propio perfil ya trae la foto al día: la barra de arriba la toma de ahí. */
-export function setViewerPhoto(photo: string | null) {
+/** Lo que una página acaba de traer al día (la foto, los avisos) pasa también al menú. */
+export function updateViewer(patch: Partial<Pick<Viewer, "photo" | "notices">>) {
   if (asked) {
     const { token, answer } = asked;
-    asked = { token, answer: answer.then((v) => (v.photo === photo ? v : remember(token, { ...v, photo }))) };
+    asked = { token, answer: answer.then((v) => (v.member ? remember(token, { ...v, ...patch }) : v)) };
+  } else {
+    // Todavía no se preguntó: se corrige lo guardado, que es de donde se va a leer.
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORE) ?? "null") as object | null;
+      if (saved) sessionStorage.setItem(STORE, JSON.stringify({ ...saved, ...patch }));
+    } catch {
+      // Se pregunta de nuevo.
+    }
   }
-  window.dispatchEvent(new Event(PHOTO_EVENT));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Quien mira: si es integrante y su foto. Solo decide qué se muestra: el permiso se comprueba en el servidor. */
@@ -72,10 +81,10 @@ export function useViewer(): Viewer {
     let live = true;
     const read = () => void ask(token).then((viewer) => live && setKnown({ token, viewer }));
     read();
-    window.addEventListener(PHOTO_EVENT, read);
+    window.addEventListener(CHANGE_EVENT, read);
     return () => {
       live = false;
-      window.removeEventListener(PHOTO_EVENT, read);
+      window.removeEventListener(CHANGE_EVENT, read);
     };
   }, [token]);
 

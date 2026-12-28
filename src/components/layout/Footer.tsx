@@ -59,6 +59,12 @@ export function Footer() {
                   Campañas
                 </Link>
                 <Link
+                  href="/servidores"
+                  className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+                >
+                  Servidores
+                </Link>
+                <Link
                   href="/calendario"
                   className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
                 >

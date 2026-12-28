@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { MembersOnly } from "@/components/auth/MembersOnly";
 import { Medal } from "@/components/campaigns/Medal";
-import { ServerLiveCard } from "@/components/campaigns/ServerLiveCard";
 import { NextEventCard } from "@/components/calendar/NextEventCard";
 import { Section } from "@/components/ui/Section";
 import { campaignDates, campaignState, mapName, type Campaign, type CampaignState } from "@/lib/campaigns";
@@ -45,10 +44,7 @@ export default async function CampanasPage() {
           El servidor no contestó. Probá de nuevo en un minuto.
         </p>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        <ServerLiveCard overview={overview} />
-        <NextEventCard />
-      </div>
+      <NextEventCard />
 
       {open.map(([title, list]) =>
         list.length ? (

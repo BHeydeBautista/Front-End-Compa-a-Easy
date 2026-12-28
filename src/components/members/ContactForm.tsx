@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState, type FormEvent } from "react";
 import { apiRequest } from "@/lib/api-client";
 
@@ -22,7 +22,7 @@ const FIELDS: { key: Exclude<keyof Contact, "name">; label: string; hint?: strin
 ];
 
 export function ContactForm({ contact, api, readOnly }: { contact: Contact; api: { backendBaseUrl: string; accessToken: string }; readOnly: boolean }) {
-  const router = useRouter();
+  const refresh = useRefresh();
   const [saved, setSaved] = useState(contact);
   const [form, setForm] = useState(contact);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export function ContactForm({ contact, api, readOnly }: { contact: Contact; api:
       });
       setSaved(form);
       setMessage({ ok: true, text: "Datos guardados." });
-      router.refresh();
+      refresh();
     } catch (e) {
       setMessage({ ok: false, text: (e as Error).message });
     } finally {

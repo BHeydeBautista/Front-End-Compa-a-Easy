@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore, type KeyboardEvent, type ReactNode } f
 import { EditMemberButton } from "@/components/admin/EditMemberButton";
 import { PhotoReview } from "@/components/admin/PhotoReview";
 import { NextEventCard } from "@/components/calendar/NextEventCard";
+import { NoticeStrip } from "@/components/calendar/NoticeStrip";
 import { ArmaUnitCard } from "@/components/members/ArmaUnitCard";
 import { ContactForm, type Contact } from "@/components/members/ContactForm";
 import { CourseShowcase, type CourseEntry } from "@/components/members/CourseShowcase";
@@ -14,7 +15,7 @@ import { ProfilePhoto, type PhotoStatus } from "@/components/members/ProfilePhot
 import { RibbonRack } from "@/components/members/RibbonRack";
 import type { ArmaUnitStatus } from "@/lib/arma-unit";
 import type { CampaignsOverview } from "@/lib/campaigns";
-import { setViewerPhoto } from "@/lib/use-member";
+import { updateViewer } from "@/lib/use-member";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -56,9 +57,11 @@ export function MemberDashboard(props: Props) {
   const { userId, isSelf, isAdmin, api, name, photo, approved, available, contact, attendance, overview } = props;
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
 
+  // Cada uno carga sus diplomas; los de los demás, el instructor del curso.
+  const owner = isSelf ? { userId, ...api } : null;
   const photoId = photo.approved;
   useEffect(() => {
-    if (isSelf) setViewerPhoto(photoId);
+    if (isSelf) updateViewer({ photo: photoId });
   }, [isSelf, photoId]);
 
   const tabs: { id: TabId; label: string }[] = [
@@ -177,8 +180,9 @@ export function MemberDashboard(props: Props) {
             <>
               {props.canLinkRoster ? <LinkRosterAccount api={api} /> : null}
               {props.armaUnit ? <ArmaUnitCard initial={props.armaUnit} api={api} /> : null}
-              {isSelf ? <NextEventCard strip /> : null}
-              <RibbonRack campaigns={campaigns} courses={approved} userId={userId} isSelf={isSelf} />
+              {isSelf ? <NoticeStrip /> : null}
+              {isSelf ? <NextEventCard /> : null}
+              <RibbonRack campaigns={campaigns} courses={approved} userId={userId} isSelf={isSelf} owner={owner} />
               <div className={cn("grid items-start gap-4", props.progress && props.roleCard && "lg:grid-cols-2")}>
                 {props.progress ? (
                   <div className="grid gap-4">
@@ -193,7 +197,7 @@ export function MemberDashboard(props: Props) {
 
           {tab === "cursos" ? (
             <section aria-label="Cursos" className="rounded-2xl border border-foreground/10 bg-background/70">
-              <CourseShowcase approved={approved} available={available} showAvailable={contact !== null} />
+              <CourseShowcase approved={approved} available={available} showAvailable={contact !== null} owner={owner} />
             </section>
           ) : null}
 

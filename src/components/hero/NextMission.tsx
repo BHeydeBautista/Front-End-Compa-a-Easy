@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { START_TIME, formatDate, nextMission } from "@/lib/schedule";
+import { formatDate, nextEvent } from "@/lib/schedule";
+import { useViewer } from "@/lib/use-member";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function NextMission() {
+  const { notices } = useViewer();
   // La hora se conoce recién en el navegador; hasta entonces se reserva el lugar.
   const [now, setNow] = useState<number | null>(null);
 
@@ -21,7 +23,7 @@ export function NextMission() {
 
   if (now === null) return <div className="h-[8.5rem]" aria-hidden="true" />;
 
-  const mission = nextMission(now);
+  const mission = nextEvent(now, notices, "mision");
   const left = Math.max(0, Math.floor((mission.start - now) / 1000));
   const parts = [
     [Math.floor(left / 86400), "días"],
@@ -35,7 +37,7 @@ export function NextMission() {
       <p className="text-sm font-medium text-foreground/85">
         {left ? "Próxima misión" : "Misión en curso"}:{" "}
         <time dateTime={new Date(mission.start).toISOString()} className="font-semibold text-foreground">
-          {formatDate(mission.date, { weekday: "long", day: "numeric", month: "long" })}, {START_TIME}
+          {formatDate(mission.date, { weekday: "long", day: "numeric", month: "long" })}, {mission.time}
         </time>{" "}
         (Argentina)
       </p>

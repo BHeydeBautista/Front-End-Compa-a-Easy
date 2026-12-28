@@ -3,9 +3,12 @@
 import Image from "next/image";
 import { Check, Search } from "lucide-react";
 import { useState } from "react";
+import { DiplomaUpload, type DiplomaOwner } from "@/components/members/DiplomaUpload";
 import { cn } from "@/lib/utils";
 
 export type CourseEntry = {
+  /** Solo en los aprobados que ve la persona misma o un administrador. */
+  courseId?: number;
   abbr: string;
   name: string;
   logo: string | null;
@@ -35,10 +38,13 @@ export function CourseShowcase({
   approved,
   available,
   showAvailable,
+  owner = null,
 }: {
   approved: CourseEntry[];
   available: CourseEntry[];
   showAvailable: boolean;
+  /** En el perfil propio, para cargar los diplomas. */
+  owner?: DiplomaOwner | null;
 }) {
   const [filter, setFilter] = useState<Filter>("todos");
   const [query, setQuery] = useState("");
@@ -160,6 +166,8 @@ export function CourseShowcase({
                 >
                   Ver diploma
                 </a>
+              ) : owner && c.courseId ? (
+                <DiplomaUpload owner={owner} courseId={c.courseId} course={shortName(c.name)} loaded={false} className="mt-1" />
               ) : null}
             </li>
           ))}

@@ -91,9 +91,12 @@ export async function loadProfile(
   const available = "user" in json ? json.courses.available : [];
   // Código de curso -> diploma. Solo llega a la persona misma y a los administradores.
   const diplomas = new Map<string, string | null>();
+  const ids = new Map<string, number>();
   if ("user" in json) {
     for (const { course } of json.courses.approved) {
-      if (course) diplomas.set(course.code, json.courses.diplomas?.find((d) => d.courseId === course.id)?.id ?? null);
+      if (!course) continue;
+      ids.set(course.code, course.id);
+      diplomas.set(course.code, json.courses.diplomas?.find((d) => d.courseId === course.id)?.id ?? null);
     }
   }
   const done = new Set(approved.map((c) => c.code));
@@ -127,7 +130,7 @@ export async function loadProfile(
       pending: null,
       rejected: false,
     },
-    approved: approved.map((c) => ({ ...entry(c), does: does.get(c.code) ?? null, diploma: diplomas.get(c.code) })),
+    approved: approved.map((c) => ({ ...entry(c), does: does.get(c.code) ?? null, diploma: diplomas.get(c.code), courseId: ids.get(c.code) })),
     available: available.filter((c) => !done.has(c.code)).map(entry),
     contact: full && {
       name: full.name,

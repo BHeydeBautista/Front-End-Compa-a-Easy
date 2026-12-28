@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Camera } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { apiRequest } from "@/lib/api-client";
@@ -50,7 +50,7 @@ export function ProfilePhoto({
   /** Un administrador mirando el perfil de otro puede quitarle la foto. */
   removeUserId?: number | null;
 }) {
-  const router = useRouter();
+  const refresh = useRefresh();
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState(photo);
@@ -79,7 +79,7 @@ export function ProfilePhoto({
     try {
       setStatus(await request());
       close();
-      router.refresh();
+      refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally {

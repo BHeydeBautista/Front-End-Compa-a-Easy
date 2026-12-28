@@ -22,10 +22,13 @@ export type ServerLive = {
   map: string | null;
   players: number;
   slots: number;
+  /** Null si la notebook todavía no lo informa. */
+  teamspeak: boolean | null;
+  talking: number | null;
   at: string;
 };
 
-export type CampaignsOverview = { servidor: ServerLive | null; campanas: Campaign[] };
+export type CampaignsOverview = { servidor: ServerLive | null; ultimaSenal?: string | null; campanas: Campaign[] };
 
 export type CampaignState = "curso" | "suspendida" | "terminada";
 export const campaignState = (c: Campaign): CampaignState => (c.endsOn ? "terminada" : c.suspended ? "suspendida" : "curso");

@@ -49,6 +49,7 @@ export function Navbar() {
     { text: "Sobre nosotros", url: "/sobre" },
     { text: "Reglas", url: "/reglas" },
     { text: "Miembros", url: "/miembros" },
+    { text: "Calendario", url: "/calendario" },
   ];
 
   const sessionUserIdRaw = (session?.user as any)?.id;

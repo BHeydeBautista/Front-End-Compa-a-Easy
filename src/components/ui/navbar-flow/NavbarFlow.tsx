@@ -133,7 +133,7 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
           <motion.div
             initial={{ opacity: 0, x: -50 }}
             animate={emblemMotion}
-            className='bg-background/80 text-foreground px-5 lg:px-7 py-3 lg:py-4 rounded-full font-semibold text-lg z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
+            className='bg-background/80 text-foreground px-5 xl:px-7 py-3 lg:py-4 rounded-full font-semibold text-lg z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
           >
             {emblem}
           </motion.div>
@@ -141,7 +141,7 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
           <motion.nav
             initial={{ width: '120px', padding: '8px 18px', opacity: 0 }}
             animate={navMotion}
-            className='bg-background/80 rounded-full flex items-center justify-center gap-6 lg:gap-10 z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
+            className='bg-background/80 rounded-full flex items-center justify-center gap-5 xl:gap-8 z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
             onMouseLeave={() => setSelectedSubmenu(null)}
             aria-label='Navegación principal'
           >
@@ -160,7 +160,7 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
                 ) : (
                   <a
                     href={element.url || '#'}
-                    className='font-medium text-base lg:text-lg whitespace-nowrap text-foreground/80 hover:text-foreground transition-colors py-1'
+                    className='font-medium text-base xl:text-lg whitespace-nowrap text-foreground/80 hover:text-foreground transition-colors py-1'
                   >
                     {element.text}
                   </a>

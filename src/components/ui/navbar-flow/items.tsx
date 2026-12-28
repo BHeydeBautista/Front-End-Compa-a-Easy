@@ -27,7 +27,7 @@ export const ListItem: React.FC<ListItemProps> = ({
     >
       <motion.p
         transition={{ duration: 0.3 }}
-        className='cursor-pointer font-medium text-base lg:text-lg whitespace-nowrap text-foreground/80 hover:text-foreground hover:opacity-[0.95] py-1'
+        className='cursor-pointer font-medium text-base xl:text-lg whitespace-nowrap text-foreground/80 hover:text-foreground hover:opacity-[0.95] py-1'
       >
         {element}
       </motion.p>

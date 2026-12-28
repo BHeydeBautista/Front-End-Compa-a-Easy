@@ -5,6 +5,8 @@ import { motion } from "motion/react";
 import { FancyText } from "@/components/ui/fancy-text";
 import ThreeDCard from "@/components/ui/three-d-card";
 import Image from "next/image";
+import Link from "next/link";
+import { NextMission } from "@/components/hero/NextMission";
 
 export function HeroCarousel() {
   const defaultHeroVideoSrc =
@@ -100,6 +102,29 @@ export function HeroCarousel() {
                   Compañía Easy
                 </FancyText>
               )}
+            </div>
+
+            <p className="mx-auto mt-5 max-w-xl text-balance text-base text-foreground/85 sm:text-lg">
+              Simulación táctica en Arma 3, en español. Cursos, rangos y misiones todas las semanas.
+            </p>
+
+            <div className="mt-7">
+              <NextMission />
+            </div>
+
+            <div className="mt-6 flex flex-wrap justify-center gap-3 pb-10">
+              <Link
+                href="/unete"
+                className="inline-flex h-12 items-center rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
+              >
+                Quiero entrar
+              </Link>
+              <Link
+                href="/calendario"
+                className="inline-flex h-12 items-center rounded-full border border-foreground/25 bg-background/50 px-6 text-sm font-semibold text-foreground backdrop-blur transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
+              >
+                Ver calendario
+              </Link>
             </div>
           </motion.div>
         </div>

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
-import { LayerStack, Card } from "@/components/ui/layer-stack";
+import { CourseShowcase, type CourseEntry } from "@/components/members/CourseShowcase";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { LinkRosterAccount, MemberProgress, type MemberProgressData } from "@/components/members/MemberProgress";
@@ -12,12 +12,6 @@ import { Pencil } from "lucide-react";
 import Cropper, { type Area } from "react-easy-crop";
 
 export type MemberDashboardCourseCatalog = Record<string, string>;
-
-type CourseEntry = {
-  abbr: string;
-  name: string;
-  logo: string | null;
-};
 
 type Member = {
   nombre: string;
@@ -849,129 +843,7 @@ export function MemberDashboard(props: {
             )}
           >
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.10),transparent_55%)]" aria-hidden="true" />
-            <div className="relative p-5">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Cursos</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-semibold tracking-wide text-foreground/70">
-                    {approvedCourses.length} COMPLETADOS
-                  </p>
-                  {showPrivateDetails ? (
-                    <p className="mt-1 text-xs font-semibold tracking-wide text-foreground/60">
-                      {availableCourses.length} DISPONIBLES
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="mt-5">
-                <p className="text-xs font-semibold tracking-[0.16em] text-foreground/70">CURSOS APROBADOS</p>
-
-                <div className="mt-4">
-                  <LayerStack cardWidth={360} cardGap={14} stageHeight={220}>
-                    {approvedCourses.map((c) => (
-                      <Card
-                        key={c.abbr}
-                        className={cn(
-                          "relative overflow-hidden rounded-xl border border-foreground/10",
-                          "bg-foreground/5"
-                        )}
-                      >
-                        <div
-                          className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.10),transparent_55%)]"
-                          aria-hidden="true"
-                        />
-                        <div className="relative flex h-full items-center gap-3 p-4">
-                          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-foreground/10 bg-background/40">
-                            {c.logo ? (
-                              <Image
-                                src={c.logo}
-                                alt={c.abbr}
-                                fill
-                                sizes="96px"
-                                className="object-contain p-1"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-foreground/60">
-                                {c.abbr}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-semibold tracking-[0.18em] text-foreground/60">{c.abbr}</p>
-                            <p className="mt-1 whitespace-normal text-sm font-semibold leading-snug text-foreground">
-                              {c.name}
-                            </p>
-                          </div>
-
-                          <span className="inline-flex items-center rounded-full border border-foreground/10 bg-background/30 px-3 py-1 text-[11px] font-semibold text-foreground/75">
-                            OK
-                          </span>
-                        </div>
-                      </Card>
-                    ))}
-                  </LayerStack>
-                </div>
-              </div>
-
-              {showPrivateDetails ? (
-                <div className="mt-6 border-t border-foreground/10 pt-5">
-                  <p className="text-xs font-semibold tracking-[0.16em] text-foreground/70">CURSOS DISPONIBLES</p>
-
-                  <div className="mt-4">
-                    <LayerStack cardWidth={360} cardGap={14} stageHeight={220}>
-                      {availableCourses.map((c) => (
-                        <Card
-                          key={c.abbr}
-                          className={cn(
-                            "relative overflow-hidden rounded-xl border border-foreground/10",
-                            "bg-background/20"
-                          )}
-                        >
-                          <div
-                            className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.08),transparent_55%)]"
-                            aria-hidden="true"
-                          />
-                          <div className="relative flex h-full items-center gap-3 p-4">
-                            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-foreground/10 bg-background/30">
-                              {c.logo ? (
-                                <Image
-                                  src={c.logo}
-                                  alt={c.abbr}
-                                  fill
-                                  sizes="96px"
-                                  className="object-contain p-1 opacity-90"
-                                />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-foreground/60">
-                                  {c.abbr}
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-semibold tracking-[0.18em] text-foreground/60">
-                                {c.abbr}
-                              </p>
-                              <p className="mt-1 whitespace-normal text-sm font-semibold leading-snug text-foreground/90">
-                                {c.name}
-                              </p>
-                            </div>
-
-                            <span className="inline-flex items-center rounded-full border border-foreground/10 bg-background/20 px-3 py-1 text-[11px] font-semibold text-foreground/70">
-                              DISP.
-                            </span>
-                          </div>
-                        </Card>
-                      ))}
-                    </LayerStack>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+            <CourseShowcase approved={approvedCourses} available={availableCourses} showAvailable={showPrivateDetails} />
           </motion.section>
         </div>
 

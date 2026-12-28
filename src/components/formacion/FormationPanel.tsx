@@ -146,9 +146,11 @@ function reasonLabel(reason: IneligibleUser["reason"], missing: IneligibleUser["
 export function FormationPanel({
   backendBaseUrl,
   accessToken,
+  children,
 }: {
   backendBaseUrl: string;
   accessToken?: string;
+  children?: React.ReactNode;
 }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -272,8 +274,8 @@ export function FormationPanel({
         <div className="rounded-2xl border border-foreground/10 bg-background/30 backdrop-blur p-5 sm:p-6">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground">FORMACIÓN</h1>
-              <p className="mt-1 text-sm leading-6 text-foreground/70">Aprobar cursos para miembros elegibles.</p>
+              <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground">Instructores</h1>
+              <p className="mt-1 text-sm leading-6 text-foreground/70">Qué cursos tocan este mes y quiénes están en condiciones de aprobarlos.</p>
             </div>
             <div className="hidden w-28 sm:block" aria-hidden="true">
               <Progress value={busy ? 70 : 0} variant="slim" className={busy ? "opacity-100" : "opacity-0"} />
@@ -289,6 +291,8 @@ export function FormationPanel({
           ) : null}
         </div>
       </Reveal>
+
+      {children}
 
       <div className="mt-6 grid grid-cols-1 gap-4">
         <ControlBase className="p-4">

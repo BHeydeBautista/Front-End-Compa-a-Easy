@@ -1459,7 +1459,7 @@ export function AdminPanel({
 
                   <ControlBase className="p-4">
                     <p className="text-sm font-medium text-foreground">Instructores del curso</p>
-                    <p className="mt-1 text-xs text-foreground/70">Asignar usuarios con rol <span className="font-medium">formacion</span> para que puedan aprobar este curso.</p>
+                    <p className="mt-1 text-xs text-foreground/70">Asignar usuarios con rol <span className="font-medium">Instructor</span> para que puedan aprobar este curso.</p>
 
                     {selectedCourseId ? (
                       <>

@@ -2,7 +2,11 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { FormationPanel } from "@/components/formacion";
+import { MonthPlan } from "@/components/formacion/MonthPlan";
+import { fetchMonthPlan } from "@/lib/member-access";
 
+export const metadata = { title: "Instructores | Compañía Easy" };
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -38,6 +42,8 @@ export default async function FormacionDashboardPage() {
   }
 
   return (
-    <FormationPanel backendBaseUrl={backendBaseUrl} accessToken={accessToken} />
+    <FormationPanel backendBaseUrl={backendBaseUrl} accessToken={accessToken}>
+      <MonthPlan courses={await fetchMonthPlan()} />
+    </FormationPanel>
   );
 }

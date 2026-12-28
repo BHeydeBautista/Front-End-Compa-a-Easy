@@ -31,7 +31,7 @@ export const ROLE_LABEL: Record<MemberRole, string> = {
   user: "Integrante",
   moderator: "Moderador",
   editor: "Editor de galería",
-  formacion: "Formación (aprueba cursos)",
+  formacion: "Instructor (aprueba cursos)",
   infraestructura: "Infraestructura (carga asistencias)",
   super_admin: "Administrador",
 };

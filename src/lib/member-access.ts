@@ -4,6 +4,8 @@ import { authOptions } from "@/auth";
 import type { ArmaUnitStatus } from "@/lib/arma-unit";
 import type { CampaignsOverview } from "@/lib/campaigns";
 
+export type PlannedCourse = { codigo: string; nombre: string; instructor: string | null; frecuencia: string | null };
+
 export type MemberAccess = "member" | "outsider" | "guest" | "unknown";
 
 type Session = { accessToken?: string; user?: { id?: string; role?: string } } | null;
@@ -58,3 +60,5 @@ export const fetchSessions = <T>() => fetchForMembers<T[]>("/sessions");
 export const fetchCampaigns = () => fetchForMembers<CampaignsOverview>("/campaigns");
 /** Al momento: quien se acaba de unir no tiene que seguir viendo el pedido. */
 export const fetchArmaUnit = () => fetchForMembers<ArmaUnitStatus>("/arma-unit/me", true);
+/** Cursos que tocan este mes. El servidor solo se los da a instructores y administradores. */
+export const fetchMonthPlan = () => fetchForMembers<PlannedCourse[]>("/instructor/plan", true);

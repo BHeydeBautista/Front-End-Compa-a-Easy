@@ -43,11 +43,6 @@ export default async function CursosPage() {
                 {able.length ? <>Lo tienen: <NameLinks members={able} /></> : "Todavía no lo tiene nadie en actividad"}
               </p>
             </div>
-            {c.esteMes ? (
-              <p className="hidden h-fit shrink-0 rounded-full border border-leader/50 px-3 py-1 text-xs font-semibold text-leader sm:block">
-                Toca este mes
-              </p>
-            ) : null}
           </li>
         );
       })}

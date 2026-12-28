@@ -25,7 +25,6 @@ export type CompanyCourse = {
   requeridos?: string | null;
   instructor?: string | null;
   frecuencia?: string | null;
-  esteMes?: boolean;
 };
 export type OrgPost = {
   unidad: string;

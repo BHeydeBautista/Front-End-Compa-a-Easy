@@ -181,14 +181,14 @@ export function Navbar() {
                   </Link>
                 ) : null}
 
-                {isFormacion ? (
+                {isFormacion || isSuperAdmin ? (
                   <Link
                     href="/dashboard/formacion"
                     role="menuitem"
                     onClick={() => setMenuOpen(false)}
                     className="block px-4 py-3 text-sm text-foreground transition-colors hover:bg-foreground/5"
                   >
-                    Panel de formación
+                    Instructores
                   </Link>
                 ) : null}
                 <button

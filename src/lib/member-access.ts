@@ -62,3 +62,4 @@ export const fetchCampaigns = () => fetchForMembers<CampaignsOverview>("/campaig
 export const fetchArmaUnit = () => fetchForMembers<ArmaUnitStatus>("/arma-unit/me", true);
 /** Cursos que tocan este mes. El servidor solo se los da a instructores y administradores. */
 export const fetchMonthPlan = () => fetchForMembers<PlannedCourse[]>("/instructor/plan", true);
+export const fetchDiploma = async (id: string) => fetchAs(await currentSession(), `/diplomas/${id}`, true).catch(() => null);

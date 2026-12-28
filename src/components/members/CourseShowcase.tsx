@@ -11,6 +11,8 @@ export type CourseEntry = {
   logo: string | null;
   /** Qué hace quien tiene el curso, según la planilla. */
   does?: string | null;
+  /** Su diploma; null si falta cargarlo. Solo para la persona misma y los administradores. */
+  diploma?: string | null;
 };
 
 type Filter = "todos" | "aprobados" | "disponibles";
@@ -149,6 +151,16 @@ export function CourseShowcase({
                 {c.abbr}
                 {c.done ? "" : " · Pendiente"}
               </p>
+              {c.diploma ? (
+                <a
+                  href={`/api/diploma/${c.diploma}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="mt-2 rounded text-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
+                >
+                  Ver diploma
+                </a>
+              ) : null}
             </li>
           ))}
         </ul>

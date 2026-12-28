@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { DiplomaManager } from "@/components/formacion/DiplomaManager";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/ui/Reveal";
 import { Progress } from "@/components/ui/progress";
@@ -153,6 +154,7 @@ export function FormationPanel({
   children?: React.ReactNode;
 }) {
   const [busy, setBusy] = React.useState(false);
+  const [approvals, setApprovals] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
 
   const [courses, setCourses] = React.useState<Course[]>([]);
@@ -228,6 +230,7 @@ export function FormationPanel({
         method: "POST",
         body: { userId },
       });
+      setApprovals((n) => n + 1);
       await loadCandidates();
     } catch (e) {
       setError((e as Error).message);
@@ -275,7 +278,7 @@ export function FormationPanel({
           <div className="flex items-center justify-between gap-4">
             <div>
               <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground">Instructores</h1>
-              <p className="mt-1 text-sm leading-6 text-foreground/70">Qué cursos tocan este mes y quiénes están en condiciones de aprobarlos.</p>
+              <p className="mt-1 text-sm leading-6 text-foreground/70">Qué cursos tocan este mes, quiénes pueden aprobarlos y sus diplomas.</p>
             </div>
             <div className="hidden w-28 sm:block" aria-hidden="true">
               <Progress value={busy ? 70 : 0} variant="slim" className={busy ? "opacity-100" : "opacity-0"} />
@@ -385,6 +388,22 @@ export function FormationPanel({
             )}
           </div>
         </ControlBase>
+
+        {accessToken && selectedCourse ? (
+          <ControlBase className="p-4">
+            <h2 className="text-sm font-medium text-foreground">Diplomas de {selectedCourse.code}</h2>
+            <p className="mt-1 text-sm text-foreground/75">
+              Subí la imagen del diploma de cada persona que aprobó el curso. La ven esa persona, los instructores del curso y los administradores.
+            </p>
+            {/* Se vuelve a armar al cambiar de curso o al aprobar a alguien. */}
+            <DiplomaManager
+              key={`${selectedCourse.id}-${approvals}`}
+              courseId={selectedCourse.id}
+              backendBaseUrl={backendBaseUrl}
+              accessToken={accessToken}
+            />
+          </ControlBase>
+        ) : null}
 
         {includeIneligible ? (
           <ControlBase className="p-4">

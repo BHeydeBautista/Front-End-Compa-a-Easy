@@ -30,6 +30,7 @@ type Item = {
   title: string;
   detail: string | null;
   text: string | null;
+  diploma?: string | null;
   link: { href: string; label: string };
 };
 
@@ -86,6 +87,22 @@ function Rack({ items, campaign = false, open, onOpen }: { items: Item[]; campai
                     {r.link.label}
                   </Link>
                 </div>
+                {r.diploma ? (
+                  <a
+                    href={`/api/diploma/${r.diploma}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="group w-full max-w-sm rounded-lg text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground sm:ml-auto sm:w-72 sm:shrink-0"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- es privado y ya viene achicado */}
+                    <img src={`/api/diploma/${r.diploma}`} alt={`Diploma: ${r.title}`} className="w-full rounded-lg border border-foreground/15" />
+                    <span className="mt-2 inline-block text-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 group-hover:decoration-foreground">
+                      Ver diploma en grande
+                    </span>
+                  </a>
+                ) : r.diploma === null ? (
+                  <p className="text-sm text-foreground/75 sm:ml-auto sm:w-40 sm:shrink-0">El diploma todavía no está cargado.</p>
+                ) : null}
               </li>
             ) : null}
           </Fragment>
@@ -122,6 +139,7 @@ export function RibbonRack({ campaigns, courses, userId, isSelf }: { campaigns: 
     title: sentence(c.name),
     detail: `Curso ${c.abbr}`,
     text: c.does ?? null,
+    diploma: c.diploma,
     link: { href: `/compania/cursos#${anchor(c.abbr)}`, label: "Ver el curso" },
   }));
 

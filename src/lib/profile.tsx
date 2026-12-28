@@ -37,7 +37,11 @@ type FullProfile = {
     progress?: MemberProgressData | null;
     inRoster?: boolean;
   };
-  courses: { approved: { course: Course | null }[]; available: Course[] };
+  courses: {
+    approved: { course: (Course & { id: number }) | null }[];
+    available: Course[];
+    diplomas?: { id: string; courseId: number }[];
+  };
 };
 // Lo que ve cualquier otro integrante.
 type PublicProfile = Person & { photoId?: string | null; courses: { approved: Course[] } };
@@ -85,6 +89,13 @@ export async function loadProfile(
   const approved =
     "user" in json ? json.courses.approved.flatMap((a) => (a.course ? [a.course] : [])) : json.courses.approved;
   const available = "user" in json ? json.courses.available : [];
+  // Código de curso -> diploma. Solo llega a la persona misma y a los administradores.
+  const diplomas = new Map<string, string | null>();
+  if ("user" in json) {
+    for (const { course } of json.courses.approved) {
+      if (course) diplomas.set(course.code, json.courses.diplomas?.find((d) => d.courseId === course.id)?.id ?? null);
+    }
+  }
   const done = new Set(approved.map((c) => c.code));
   const entry = (c: Course) => ({ abbr: c.code, name: c.name || c.code, logo: courseLogo(c.code) });
 
@@ -116,7 +127,7 @@ export async function loadProfile(
       pending: null,
       rejected: false,
     },
-    approved: approved.map((c) => ({ ...entry(c), does: does.get(c.code) ?? null })),
+    approved: approved.map((c) => ({ ...entry(c), does: does.get(c.code) ?? null, diploma: diplomas.get(c.code) })),
     available: available.filter((c) => !done.has(c.code)).map(entry),
     contact: full && {
       name: full.name,

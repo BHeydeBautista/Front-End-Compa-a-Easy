@@ -27,7 +27,7 @@ const BLOQUES = [
   {
     titulo: "Qué se ve en público",
     texto: [
-      "La lista de miembros muestra nombre, rango, división y foto. Las asistencias muestran el nick y los datos de cada sesión. El correo y el teléfono no se publican.",
+      "La lista de miembros muestra nombre, rango, división y foto. Las asistencias muestran el nick y los datos de cada sesión. El correo y el teléfono no se publican. Tus diplomas los ven vos, los instructores del curso y los administradores.",
     ],
   },
   {

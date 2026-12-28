@@ -13,7 +13,7 @@ export function MemberRole({ duties, isSelf }: { duties: MemberDuties; isSelf: b
       aria-labelledby="deberes-titulo"
       className="rounded-2xl border border-foreground/10 bg-background/30 p-6 text-sm leading-6 backdrop-blur supports-[backdrop-filter]:bg-background/20"
     >
-      <h2 id="deberes-titulo" className="text-sm font-semibold text-foreground">
+      <h2 id="deberes-titulo" className="text-lg font-semibold text-foreground">
         {isSelf ? "Qué te toca hacer" : "Qué hace en la Compañía"}
       </h2>
 

@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Medal } from "@/components/campaigns/Medal";
 import { apiRequest } from "@/lib/api-client";
-import { campaignDates, type Campaign, type CampaignsOverview, type Emblem } from "@/lib/campaigns";
+import { STATE_LABEL, campaignDates, campaignState, type Campaign, type CampaignState, type CampaignsOverview, type Emblem } from "@/lib/campaigns";
 import { cn } from "@/lib/utils";
 import type { AdminMember } from "./member-types";
 
-type Draft = Record<"name" | "map" | "description" | "mission" | "startsOn" | "endsOn", string> & { emblem: Emblem };
+type Draft = Record<"name" | "map" | "description" | "mission" | "startsOn" | "endsOn", string> & { emblem: Emblem; state: CampaignState };
 
 const EMBLEMS: { id: Emblem; label: string }[] = [
   { id: "spartan", label: "Casco espartano" },
@@ -23,6 +23,7 @@ const toDraft = (c?: Campaign): Draft => ({
   startsOn: c?.startsOn ?? "",
   endsOn: c?.endsOn ?? "",
   emblem: c?.emblem ?? "estrella",
+  state: c ? campaignState(c) : "curso",
 });
 
 const control =
@@ -108,7 +109,12 @@ export function CampaignsManager({ members, backendBaseUrl, accessToken }: { mem
   const save = async (event: FormEvent) => {
     event.preventDefault();
     // Vacío es "sin dato": el servidor lo guarda en blanco.
-    const body = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim() || null]));
+    const { state, ...values } = draft;
+    const body = {
+      ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim() || null])),
+      endsOn: state === "terminada" ? draft.endsOn : null,
+      suspended: state === "suspendida",
+    };
     const id = editing !== "new" && editing ? editing.id : null;
     const ok = await run(() => call(id ? `/campaigns/${id}` : "/campaigns", { method: id ? "PATCH" : "POST", body }), "Campaña guardada.");
     if (ok) setEditing(null);
@@ -140,7 +146,7 @@ export function CampaignsManager({ members, backendBaseUrl, accessToken }: { mem
       {notice ? <p role="status" className="text-sm font-semibold text-foreground/85">{notice}</p> : null}
     </div>
   );
-  const field = (key: Exclude<keyof Draft, "emblem">, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
+  const field = (key: Exclude<keyof Draft, "emblem" | "state">, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
     <label className="block text-sm font-medium text-foreground/85">
       {label}
       <input {...props} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className={control} />
@@ -155,7 +161,7 @@ export function CampaignsManager({ members, backendBaseUrl, accessToken }: { mem
           <h2 id="campanas-titulo" className="text-lg font-semibold text-foreground">
             Campañas y medallas
           </h2>
-          <p className="mt-1 text-sm text-foreground/75">Al poner la fecha de cierre ya se pueden dar las medallas.</p>
+          <p className="mt-1 text-sm text-foreground/75">Cuando una campaña pasa a Terminada ya se pueden dar sus medallas.</p>
         </div>
         <button type="button" className={primary} onClick={() => openForm("new")}>
           Nueva campaña
@@ -173,7 +179,7 @@ export function CampaignsManager({ members, backendBaseUrl, accessToken }: { mem
               <div className="min-w-52 flex-1">
                 <p className="text-base font-semibold text-foreground">{c.name}</p>
                 <p className="text-sm text-foreground/75">
-                  {[c.endsOn ? "Terminada" : "En curso", c.map, campaignDates(c), c.endsOn ? `${c.medallas.length} con medalla` : null].filter(Boolean).join(" · ")}
+                  {[STATE_LABEL[campaignState(c)], c.map, campaignDates(c), c.endsOn ? `${c.medallas.length} con medalla` : null].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -199,7 +205,17 @@ export function CampaignsManager({ members, backendBaseUrl, accessToken }: { mem
             {field("name", "Nombre", { required: true, maxLength: 60 })}
             {field("map", "Mapa", { maxLength: 60, placeholder: "Altis" })}
             {field("startsOn", "Empezó", { type: "date" })}
-            {field("endsOn", "Terminó", { type: "date" }, "Vacío mientras se juega.")}
+            <label className="block text-sm font-medium text-foreground/85">
+              Estado
+              <select value={draft.state} onChange={(e) => setDraft({ ...draft, state: e.target.value as CampaignState })} className={control}>
+                {Object.entries(STATE_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {draft.state === "terminada" ? field("endsOn", "Terminó", { type: "date", required: true }) : null}
             <div className="sm:col-span-2">
               {field("mission", "Misión en el servidor", { maxLength: 80, placeholder: "Kraken" }, "El nombre del .pbo sin el mapa. Así se le suman las misiones jugadas.")}
             </div>

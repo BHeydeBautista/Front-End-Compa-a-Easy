@@ -25,68 +25,78 @@ const formatDate = (value?: string | null) => {
   return `${d}/${m}/${y}`;
 };
 
-export function MemberProgress({ progress }: { progress: MemberProgressData }) {
+/** Cuánto falta para el próximo grado. */
+export function MemberPromotion({ progress }: { progress: MemberProgressData }) {
+  if (!progress.proximoGrado) return null;
   const done = progress.asistenciasGrado ?? null;
   const needed = progress.asistenciasNecesarias ?? null;
   const percent = done !== null && needed ? Math.min(100, Math.round((done / needed) * 100)) : null;
   const ready = progress.estadoAscenso?.trim().toLowerCase() === "sí";
-
-  const rows: Array<[string, string | null | undefined]> = [
-    ["Situación", progress.situacion],
-    ["Escuadra", progress.escuadra],
-    ["Ingreso", formatDate(progress.ingreso)],
-    ["Último ascenso", formatDate(progress.ultimoAscenso)],
-    ["Última asistencia", formatDate(progress.ultimaAsistencia)],
-    ["Tiempo en el grado", progress.cumpleTiempo === "Sí" ? "Cumplido" : progress.cumpleTiempo],
-  ];
+  // En la planilla hay requisitos marcados solo con una "x".
+  const requirement = (progress.requisito?.trim().length ?? 0) > 2 ? progress.requisito : null;
 
   return (
-    <section className={cardClassName} aria-labelledby="progreso-titulo">
-      <h2 id="progreso-titulo" className="text-sm font-semibold text-foreground">
-        Progreso
+    <section className={cardClassName} aria-labelledby="ascenso-titulo">
+      <h2 id="ascenso-titulo" className="text-lg font-semibold text-foreground">
+        Próximo ascenso: {progress.proximoGrado}
       </h2>
-
-      {progress.proximoGrado ? (
-        <div className="mt-4">
-          <p className="text-sm text-foreground/70">Próximo grado</p>
-          <p className="text-xl font-semibold tracking-tight text-foreground">{progress.proximoGrado}</p>
-          {percent !== null ? (
-            <>
-              <div
-                className="mt-3 h-2 overflow-hidden rounded-full bg-foreground/15"
-                role="progressbar"
-                aria-label="Asistencias en el grado"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-              >
-                <div className="h-full rounded-full bg-foreground" style={{ width: `${percent}%` }} />
-              </div>
-              <p className="mt-2 text-sm text-foreground/70">
-                {done} de {needed} asistencias en el grado
-              </p>
-            </>
-          ) : null}
-          {progress.estadoAscenso ? (
-            <p className="mt-3 text-sm font-semibold text-foreground">
-              {ready ? "Cumplís lo que pide la planilla para ascender" : progress.estadoAscenso}
-            </p>
-          ) : null}
-          {progress.requisito ? (
-            <p className="mt-1 text-sm text-foreground/70">Requisito: {progress.requisito}</p>
-          ) : null}
-        </div>
+      {percent !== null ? (
+        <>
+          <div
+            className="mt-3 h-2 overflow-hidden rounded-full bg-foreground/15"
+            role="progressbar"
+            aria-label="Asistencias en el grado"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+          >
+            <div className="h-full rounded-full bg-foreground" style={{ width: `${percent}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-foreground/80">
+            {done} de {needed} asistencias en el grado
+          </p>
+        </>
       ) : null}
+      {ready || (progress.estadoAscenso?.trim().length ?? 0) > 2 ? (
+        <p className="mt-3 text-sm font-semibold text-foreground">
+          {ready ? "Cumplís lo que pide la planilla para ascender" : progress.estadoAscenso}
+        </p>
+      ) : null}
+      {requirement ? <p className="mt-1 text-sm text-foreground/80">Requisito: {requirement}</p> : null}
+      {progress.cumpleTiempo ? (
+        <p className="mt-1 text-sm text-foreground/80">
+          Tiempo en el grado: {progress.cumpleTiempo === "Sí" ? "cumplido" : progress.cumpleTiempo}
+        </p>
+      ) : null}
+    </section>
+  );
+}
 
-      <dl className="mt-5 grid gap-2 border-t border-foreground/10 pt-4 text-sm">
-        {rows
-          .filter(([, value]) => value)
-          .map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4">
-              <dt className="text-foreground/70">{label}</dt>
-              <dd className="text-right font-semibold text-foreground">{value}</dd>
-            </div>
-          ))}
+/** Situación y fechas de la planilla. */
+export function MemberRecord({ progress }: { progress: MemberProgressData }) {
+  const rows = (
+    [
+      ["Situación", progress.situacion],
+      ["Escuadra", progress.escuadra],
+      ["Ingreso", formatDate(progress.ingreso)],
+      ["Último ascenso", formatDate(progress.ultimoAscenso)],
+      ["Última asistencia", formatDate(progress.ultimaAsistencia)],
+    ] as Array<[string, string | null | undefined]>
+  ).filter(([, value]) => value);
+  if (!rows.length) return null;
+
+  return (
+    <section className={cardClassName} aria-labelledby="legajo-titulo">
+      <h2 id="legajo-titulo" className="text-lg font-semibold text-foreground">
+        Legajo
+      </h2>
+      <dl className="mt-3 grid gap-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="text-foreground/75">{label}</dt>
+            <dd className="text-right font-semibold text-foreground">{value}</dd>
+          </div>
+        ))}
       </dl>
     </section>
   );

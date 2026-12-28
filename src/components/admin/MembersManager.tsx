@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api-client";
 import { resolveRankImage } from "@/lib/rank-images";
 import { cn } from "@/lib/utils";
 import { PhotoReview } from "./PhotoReview";
@@ -53,6 +54,18 @@ export function MembersManager({
   const [division, setDivision] = useState("");
   const [showInactive, setShowInactive] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+
+  // id de cuenta -> usuario en Arma Units. Null mientras no se sabe.
+  const [inUnit, setInUnit] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    apiRequest<{ dentro: Record<string, string> | null }>(`${backendBaseUrl}/arma-unit`, accessToken)
+      .then((r) => live && setInUnit(r.dentro))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [backendBaseUrl, accessToken]);
 
   const order = new Map(ranks.map((r) => [r.id, r.sortOrder]));
   const q = plain(query.trim());
@@ -113,6 +126,7 @@ export function MembersManager({
             m.rosterKey && !m.linkedAt ? "Todavía no entró" : null,
             m.rosterKey ? null : "Fuera de la planilla",
             fixed ? "Con cambios a mano" : null,
+            inUnit && m.rank && !m.deletedAt && !inUnit[m.id] ? "Falta en la unidad de Arma" : null,
           ].filter(Boolean);
           return (
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3">

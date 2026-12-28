@@ -9,6 +9,8 @@ export type CourseEntry = {
   abbr: string;
   name: string;
   logo: string | null;
+  /** Qué hace quien tiene el curso, según la planilla. */
+  does?: string | null;
 };
 
 type Filter = "todos" | "aprobados" | "disponibles";

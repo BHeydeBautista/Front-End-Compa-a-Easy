@@ -2,19 +2,19 @@
 
 import Image from "next/image";
 import { Camera } from "lucide-react";
-import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { EditMemberButton } from "@/components/admin/EditMemberButton";
 import { PhotoReview } from "@/components/admin/PhotoReview";
 import { NextEventCard } from "@/components/calendar/NextEventCard";
-import { MedalList } from "@/components/campaigns/MedalList";
-import { ServerLiveCard } from "@/components/campaigns/ServerLiveCard";
 import { ArmaUnitCard } from "@/components/members/ArmaUnitCard";
 import { ContactForm, type Contact } from "@/components/members/ContactForm";
 import { CourseShowcase, type CourseEntry } from "@/components/members/CourseShowcase";
-import { LinkRosterAccount, MemberProgress, type MemberProgressData } from "@/components/members/MemberProgress";
+import { LinkRosterAccount, MemberPromotion, MemberRecord, type MemberProgressData } from "@/components/members/MemberProgress";
 import { ProfilePhoto, type PhotoStatus } from "@/components/members/ProfilePhoto";
 import { RibbonRack } from "@/components/members/RibbonRack";
+import type { ArmaUnitStatus } from "@/lib/arma-unit";
 import type { CampaignsOverview } from "@/lib/campaigns";
+import { setViewerPhoto } from "@/lib/use-member";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -39,6 +39,8 @@ type Props = {
   /** Qué le toca hacer según la planilla (se arma en el servidor). */
   roleCard: ReactNode;
   overview: CampaignsOverview | null;
+  /** Solo en el perfil propio. */
+  armaUnit: ArmaUnitStatus | null;
 };
 
 type TabId = "resumen" | "cursos" | "datos";
@@ -53,6 +55,11 @@ const openTab = (id: TabId) => window.location.replace(`#${id}`);
 export function MemberDashboard(props: Props) {
   const { userId, isSelf, isAdmin, api, name, photo, approved, available, contact, attendance, overview } = props;
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
+
+  const photoId = photo.approved;
+  useEffect(() => {
+    if (isSelf) setViewerPhoto(photoId);
+  }, [isSelf, photoId]);
 
   const tabs: { id: TabId; label: string }[] = [
     { id: "resumen", label: "Resumen" },
@@ -169,22 +176,18 @@ export function MemberDashboard(props: Props) {
           {tab === "resumen" ? (
             <>
               {props.canLinkRoster ? <LinkRosterAccount api={api} /> : null}
-              {isSelf && overview ? (
-                <div className="grid gap-4 md:grid-cols-3">
-                  <ServerLiveCard overview={overview} linkToCampaigns />
-                  <NextEventCard />
-                  <ArmaUnitCard />
-                </div>
-              ) : null}
-              <RibbonRack campaigns={campaigns} courses={approved} userId={userId} />
-              <MedalList campaigns={campaigns} userId={userId} isSelf={isSelf} />
+              {props.armaUnit ? <ArmaUnitCard initial={props.armaUnit} api={api} /> : null}
+              {isSelf ? <NextEventCard strip /> : null}
+              <RibbonRack campaigns={campaigns} courses={approved} userId={userId} isSelf={isSelf} />
               <div className={cn("grid items-start gap-4", props.progress && props.roleCard && "lg:grid-cols-2")}>
-                {props.progress ? <MemberProgress progress={props.progress} /> : null}
+                {props.progress ? (
+                  <div className="grid gap-4">
+                    <MemberPromotion progress={props.progress} />
+                    <MemberRecord progress={props.progress} />
+                  </div>
+                ) : null}
                 {props.roleCard}
               </div>
-              {isSelf || medals || props.progress || props.roleCard ? null : (
-                <p className="text-sm text-foreground/80">Todavía no hay más datos de {name}. Sus cursos están en la otra pestaña.</p>
-              )}
             </>
           ) : null}
 

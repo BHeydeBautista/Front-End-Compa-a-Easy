@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { campaignOf, mapName, type CampaignsOverview } from "@/lib/campaigns";
 
 /** Qué está corriendo ahora en el servidor de Arma. */
-export function ServerLiveCard({ overview, linkToCampaigns = false }: { overview: CampaignsOverview | null; linkToCampaigns?: boolean }) {
+export function ServerLiveCard({ overview }: { overview: CampaignsOverview | null }) {
   const live = overview?.servidor ?? null;
   const loaded = live?.online ? live.mission : null;
   const campaign = overview ? campaignOf(overview.campanas, loaded) : undefined;
@@ -26,11 +25,6 @@ export function ServerLiveCard({ overview, linkToCampaigns = false }: { overview
       ) : (
         <p className="mt-2 text-sm text-foreground/80">Cuando haya una misión cargada, la vas a ver acá.</p>
       )}
-      {linkToCampaigns ? (
-        <Link href="/campanas" className="mt-auto pt-3 text-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">
-          Ver campañas
-        </Link>
-      ) : null}
     </section>
   );
 }

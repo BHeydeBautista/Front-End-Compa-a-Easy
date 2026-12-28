@@ -1,6 +1,7 @@
 import "server-only";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
+import type { ArmaUnitStatus } from "@/lib/arma-unit";
 import type { CampaignsOverview } from "@/lib/campaigns";
 
 export type MemberAccess = "member" | "outsider" | "guest" | "unknown";
@@ -9,35 +10,43 @@ type Session = { accessToken?: string; user?: { id?: string; role?: string } } |
 
 const currentSession = () => getServerSession(authOptions).catch(() => null) as Promise<Session>;
 
-function fetchAs(session: Session, path: string) {
+function fetchAs(session: Session, path: string, fresh = false) {
   const base = (process.env.AUTH_BACKEND_URL ?? "http://localhost:3001").replace(/\/+$/, "");
   return fetch(`${base}${path}`, {
     headers: { Authorization: `Bearer ${session?.accessToken}` },
-    next: { revalidate: 60 },
+    ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
     signal: AbortSignal.timeout(50_000),
   });
 }
 
-/** Es integrante quien inició sesión y tiene rango, de Aspirante para arriba. */
-export async function memberAccess(): Promise<MemberAccess> {
-  const session = await currentSession();
+async function accessOf(session: Session): Promise<{ access: MemberAccess; photo: string | null }> {
   const id = Number(session?.user?.id);
-  if (!session?.accessToken || !(id > 0)) return "guest";
-  if (session.user?.role === "super_admin") return "member";
-
+  if (!session?.accessToken || !(id > 0)) return { access: "guest", photo: null };
+  const isAdmin = session.user?.role === "super_admin";
   try {
     const res = await fetchAs(session, `/profiles/${id}`);
-    if (res.status === 401) return "guest";
-    if (!res.ok) return "unknown";
-    return ((await res.json()) as { rank: unknown }).rank ? "member" : "outsider";
+    if (res.status === 401) return { access: "guest", photo: null };
+    if (!res.ok) throw new Error(String(res.status));
+    const { rank, photoId } = (await res.json()) as { rank: unknown; photoId?: string | null };
+    return { access: isAdmin || rank ? "member" : "outsider", photo: photoId ?? null };
   } catch {
-    return "unknown";
+    return { access: isAdmin ? "member" : "unknown", photo: null };
   }
 }
 
-async function fetchForMembers<T>(path: string): Promise<T | null> {
+/** Quien mira la página y su foto aprobada (para la barra de arriba). */
+export const currentViewer = async () => accessOf(await currentSession());
+
+/** Es integrante quien inició sesión y tiene rango, de Aspirante para arriba. */
+export async function memberAccess(): Promise<MemberAccess> {
+  const session = await currentSession();
+  if (session?.accessToken && session.user?.role === "super_admin") return "member";
+  return (await accessOf(session)).access;
+}
+
+async function fetchForMembers<T>(path: string, fresh = false): Promise<T | null> {
   try {
-    const res = await fetchAs(await currentSession(), path);
+    const res = await fetchAs(await currentSession(), path, fresh);
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;
@@ -47,3 +56,5 @@ async function fetchForMembers<T>(path: string): Promise<T | null> {
 // El servidor solo se las da a integrantes. Null si no contestó o no tiene permiso.
 export const fetchSessions = <T>() => fetchForMembers<T[]>("/sessions");
 export const fetchCampaigns = () => fetchForMembers<CampaignsOverview>("/campaigns");
+/** Al momento: quien se acaba de unir no tiene que seguir viendo el pedido. */
+export const fetchArmaUnit = () => fetchForMembers<ArmaUnitStatus>("/arma-unit/me", true);

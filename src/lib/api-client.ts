@@ -2,7 +2,7 @@
 export async function apiRequest<T>(
   url: string,
   accessToken: string,
-  opts: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {},
+  opts: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {},
 ): Promise<T> {
   let res: Response;
   try {

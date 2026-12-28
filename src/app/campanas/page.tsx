@@ -1,10 +1,11 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { MembersOnly } from "@/components/auth/MembersOnly";
 import { Medal } from "@/components/campaigns/Medal";
 import { ServerLiveCard } from "@/components/campaigns/ServerLiveCard";
 import { NextEventCard } from "@/components/calendar/NextEventCard";
 import { Section } from "@/components/ui/Section";
-import { campaignDates, mapName, type Campaign } from "@/lib/campaigns";
+import { campaignDates, campaignState, mapName, type Campaign, type CampaignState } from "@/lib/campaigns";
 import { fetchCampaigns, memberAccess } from "@/lib/member-access";
 import { fetchPublic } from "@/lib/public-backend";
 
@@ -30,11 +31,15 @@ export default async function CampanasPage() {
     fetchPublic<{ id: number; name: string }[]>("/public/members", 60).catch(() => null),
   ]);
   const names = new Map((members ?? []).map((m) => [m.id, m.name]));
-  const active = overview?.campanas.filter((c) => !c.endsOn) ?? [];
-  const finished = overview?.campanas.filter((c) => c.endsOn) ?? [];
+  const by = (state: CampaignState) => overview?.campanas.filter((c) => campaignState(c) === state) ?? [];
+  const open: [string, Campaign[]][] = [
+    ["En curso", by("curso")],
+    ["Suspendidas", by("suspendida")],
+  ];
+  const finished = by("terminada");
 
   return (
-    <Section title="Campañas" subtitle="Lo que se está jugando y las medallas que dejó cada campaña terminada.">
+    <Section title="Campañas" subtitle="Lo que se está jugando, lo que quedó en pausa y las medallas de cada campaña terminada.">
       {overview ? null : (
         <p role="alert" className="mb-6 text-base text-foreground/85">
           El servidor no contestó. Probá de nuevo en un minuto.
@@ -45,23 +50,26 @@ export default async function CampanasPage() {
         <NextEventCard />
       </div>
 
-      {active.length ? (
-        <>
-          <h3 className="mt-12 text-xl font-semibold tracking-tight text-foreground">En curso</h3>
-          <ul className="mt-4 divide-y divide-foreground/10 border-y border-foreground/10">
-            {active.map((c) => (
-              <li key={c.id} className="flex items-start gap-5 py-6">
-                <Medal emblem={c.emblem} earned={false} className="h-20 w-16 shrink-0" />
-                <div className="max-w-2xl">
-                  <h4 className="text-lg font-semibold text-foreground">Campaña {c.name}</h4>
-                  <p className="mt-0.5 text-sm text-foreground/75">{facts(c)}</p>
-                  {c.description ? <p className="mt-2 text-base leading-7 text-foreground/85">{c.description}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      {open.map(([title, list]) =>
+        list.length ? (
+          <Fragment key={title}>
+            <h3 className="mt-12 text-xl font-semibold tracking-tight text-foreground">{title}</h3>
+            <ul className="mt-4 divide-y divide-foreground/10 border-y border-foreground/10">
+              {list.map((c) => (
+                <li key={c.id} className="flex items-start gap-5 py-6">
+                  <Medal emblem={c.emblem} earned={false} className="h-20 w-16 shrink-0" />
+                  <div className="max-w-2xl">
+                    <h4 className="text-lg font-semibold text-foreground">Campaña {c.name}</h4>
+                    <p className="mt-0.5 text-sm text-foreground/75">{facts(c)}</p>
+                    {c.description ? <p className="mt-2 text-base leading-7 text-foreground/85">{c.description}</p> : null}
+                    {c.suspended ? <p className="mt-2 text-sm text-foreground/85">En pausa por ahora. La medalla se entrega cuando se termine.</p> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ) : null,
+      )}
 
       {finished.length ? (
         <>

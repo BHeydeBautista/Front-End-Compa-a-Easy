@@ -33,3 +33,16 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* La medalla que se abre al tocar una cinta. */
+@media (prefers-reduced-motion: no-preference) {
+  .medalla-abierta {
+    animation: abrir-medalla 0.25s ease-out;
+  }
+  @keyframes abrir-medalla {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+}

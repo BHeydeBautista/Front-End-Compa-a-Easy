@@ -10,6 +10,7 @@ export type Campaign = {
   emblem: Emblem;
   startsOn: string | null;
   endsOn: string | null;
+  suspended: boolean;
   misiones: number;
   minutos: number;
   medallas: number[];
@@ -25,6 +26,10 @@ export type ServerLive = {
 };
 
 export type CampaignsOverview = { servidor: ServerLive | null; campanas: Campaign[] };
+
+export type CampaignState = "curso" | "suspendida" | "terminada";
+export const campaignState = (c: Campaign): CampaignState => (c.endsOn ? "terminada" : c.suspended ? "suspendida" : "curso");
+export const STATE_LABEL: Record<CampaignState, string> = { curso: "En curso", suspendida: "Suspendida", terminada: "Terminada" };
 
 const MAPS: Record<string, string> = {
   takistan: "Takistán",
@@ -44,7 +49,7 @@ const sameText = (a: string | null, b: string | null) => Boolean(a && b) && a!.t
 
 /** La campaña que corresponde a la misión cargada en el servidor. */
 export const campaignOf = (campaigns: Campaign[], mission: string | null) =>
-  campaigns.find((c) => !c.endsOn && sameText(c.mission, mission));
+  campaigns.find((c) => campaignState(c) === "curso" && sameText(c.mission, mission));
 
 const monthYear = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "UTC" });

@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { useMember } from "@/lib/use-member";
+import { useViewer } from "@/lib/use-member";
 
 function withTimeout<T>(promise: Promise<T>, ms: number) {
   return Promise.race([
@@ -28,7 +28,7 @@ function getInitials(value: string) {
 
 export function Navbar() {
   const { data: session, status } = useSession();
-  const member = useMember();
+  const { member, photo } = useViewer();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -114,7 +114,11 @@ export function Navbar() {
               aria-expanded={menuOpen}
             >
               <span className="relative h-9 w-9 overflow-hidden rounded-full border border-foreground/10 bg-foreground/5 grid place-items-center">
-                <span className="text-xs font-semibold text-foreground/80">{initials}</span>
+                {photo ? (
+                  <Image src={`/api/foto/${photo}`} alt="" fill unoptimized sizes="36px" className="object-cover" />
+                ) : (
+                  <span className="text-xs font-semibold text-foreground/80">{initials}</span>
+                )}
               </span>
 
               <span className="hidden sm:flex flex-col leading-tight">

@@ -10,7 +10,7 @@ import type { PhotoStatus } from "@/components/members/ProfilePhoto";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { fetchDuties } from "@/lib/company";
 import { courseLogo } from "@/lib/course-logos";
-import { fetchCampaigns } from "@/lib/member-access";
+import { fetchArmaUnit, fetchCampaigns } from "@/lib/member-access";
 import { resolveRankImage } from "@/lib/rank-images";
 
 type Course = { code: string; name: string };
@@ -66,6 +66,7 @@ export async function loadProfile(
   const isAdmin = viewer.role === "super_admin";
 
   const campaignsPromise = fetchCampaigns();
+  const unitPromise = isSelf ? fetchArmaUnit() : null;
   const response = await fetch(
     `${backendBaseUrl}${isSelf || isAdmin ? `/users/${userId}/courses/dashboard` : `/profiles/${userId}`}`,
     {
@@ -88,10 +89,12 @@ export async function loadProfile(
   const entry = (c: Course) => ({ abbr: c.code, name: c.name || c.code, logo: courseLogo(c.code) });
 
   const rank = person.rank?.name ?? "";
-  const [duties, overview] = await Promise.all([
+  const [duties, overview, armaUnit] = await Promise.all([
     fetchDuties(userId, rank, approved.map((c) => c.code)),
     campaignsPromise,
+    unitPromise,
   ]);
+  const does = new Map(duties?.specialties.map((s) => [s.curso, s.hace]));
 
   return {
     userId,
@@ -113,7 +116,7 @@ export async function loadProfile(
       pending: null,
       rejected: false,
     },
-    approved: approved.map(entry),
+    approved: approved.map((c) => ({ ...entry(c), does: does.get(c.code) ?? null })),
     available: available.filter((c) => !done.has(c.code)).map(entry),
     contact: full && {
       name: full.name,
@@ -128,5 +131,6 @@ export async function loadProfile(
     canLinkRoster: isSelf && full?.inRoster === false,
     roleCard: duties ? <MemberRole duties={duties} isSelf={isSelf} /> : null,
     overview,
+    armaUnit,
   };
 }

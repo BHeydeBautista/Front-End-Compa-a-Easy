@@ -37,17 +37,19 @@ export function eventOn(date: string): ScheduledEvent | null {
   return { date, kind, start, end: start + DURATION_MIN * 60_000 };
 }
 
-/** Próxima misión; si hay una en curso, devuelve esa. */
-export function nextMission(now: number): ScheduledEvent {
+/** Próxima fecha; si hay una en curso, devuelve esa. */
+export function nextEvent(now: number, only?: EventKind): ScheduledEvent {
   // Desde ayer: una misión puede terminar pasada la medianoche.
   let date = addDays(argentinaDate(now), -1);
   if (date < SEASON_START) date = SEASON_START;
   for (;;) {
     const event = eventOn(date);
-    if (event?.kind === "mision" && event.end > now) return event;
+    if (event && (!only || event.kind === only) && event.end > now) return event;
     date = addDays(date, 1);
   }
 }
+
+export const nextMission = (now: number) => nextEvent(now, "mision");
 
 export const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString("es-AR", { ...options, timeZone: "UTC" });

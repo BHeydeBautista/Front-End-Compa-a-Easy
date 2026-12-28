@@ -10,7 +10,9 @@ import {
   CATEGORY_LABEL,
   DIVISION_LABEL,
   ROLE_LABEL,
+  SITUATION_LABEL,
   categoryForRank,
+  manualCount,
   plain,
   type AdminCourse,
   type AdminMember,
@@ -25,6 +27,7 @@ type Draft = {
   rankId: number | null;
   division: string;
   category: string;
+  situacion: string;
   team: string;
   teamRole: string;
   missions: string;
@@ -40,6 +43,7 @@ const toDraft = (m: AdminMember): Draft => ({
   rankId: m.rankId ?? null,
   division: m.division ?? "fenix",
   category: m.category ?? "",
+  situacion: m.progress?.situacion ?? "",
   team: m.team ?? "",
   teamRole: m.teamRole ?? "",
   missions: String(m.missionAttendanceCount ?? 0),
@@ -152,6 +156,7 @@ export function MemberEditor({
     if (draft.rankId !== original.rankId) p.rankId = draft.rankId;
     if (draft.division !== original.division) p.division = draft.division;
     if (draft.category !== original.category) p.category = draft.category || null;
+    if (draft.situacion !== original.situacion) p.situacion = draft.situacion;
     if (draft.team.trim() !== original.team) p.team = draft.team.trim() || null;
     const teamRole = draft.team.trim() ? draft.teamRole || "Integrante" : "";
     if (teamRole !== original.teamRole) p.teamRole = teamRole || null;
@@ -203,7 +208,8 @@ export function MemberEditor({
   const rank = ranks.find((r) => r.id === draft.rankId);
   const q = plain(query.trim());
   const shown = courses.filter((c) => !q || plain(c.code).includes(q) || plain(c.name).includes(q));
-  const fixed = (base.manual?.fields?.length ?? 0) + Object.keys(base.manual?.courses ?? {}).length;
+  const fixed = manualCount(base);
+  const situation = base.progress?.situacion ?? "";
 
   return (
     <dialog
@@ -285,6 +291,17 @@ export function MemberEditor({
                   </option>
                 ))}
               </select>
+            </Field>
+            <Field label="Situación">
+              <select className={control} value={draft.situacion} onChange={(e) => set("situacion", e.target.value)}>
+                {situation in SITUATION_LABEL ? null : <option value={situation}>{situation || "Sin dato"}</option>}
+                {Object.entries(SITUATION_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1.5 block text-xs text-foreground/60">En reserva conserva el grado y los cursos, pero no ocupa puesto.</span>
             </Field>
             <Field label="Equipo de fuego">
               <input

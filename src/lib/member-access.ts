@@ -1,6 +1,7 @@
 import "server-only";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
+import type { CampaignsOverview } from "@/lib/campaigns";
 
 export type MemberAccess = "member" | "outsider" | "guest" | "unknown";
 
@@ -34,12 +35,15 @@ export async function memberAccess(): Promise<MemberAccess> {
   }
 }
 
-/** Sesiones jugadas. El servidor solo se las da a integrantes. Null si no contestó. */
-export async function fetchSessions<T>(): Promise<T[] | null> {
+async function fetchForMembers<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetchAs(await currentSession(), "/sessions");
-    return res.ok ? ((await res.json()) as T[]) : null;
+    const res = await fetchAs(await currentSession(), path);
+    return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;
   }
 }
+
+// El servidor solo se las da a integrantes. Null si no contestó o no tiene permiso.
+export const fetchSessions = <T>() => fetchForMembers<T[]>("/sessions");
+export const fetchCampaigns = () => fetchForMembers<CampaignsOverview>("/campaigns");

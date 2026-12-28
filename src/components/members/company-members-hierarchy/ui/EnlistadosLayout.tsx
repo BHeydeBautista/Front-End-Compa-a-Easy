@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { divisionLogo, rankInsignia } from "../data";
+import { resolveRankImage } from "@/lib/rank-images";
+import { divisionLogo } from "../data";
 import type { RankGroup } from "../types";
 import { buildRankGroups } from "../utils";
 import { RankBlock, RankBlockCustom } from "./RankBlocks";
@@ -54,13 +55,13 @@ export default function EnlistadosLayout({
             {fenixSoldadoPrimero.length ? (
               <RankBlockCustom
                 title="Soldado de Primero"
-                img={rankInsignia["Soldado de Primero"]}
+                img={resolveRankImage("Soldado de Primera Clase", "fenix")}
                 members={fenixSoldadoPrimero}
               />
             ) : null}
 
             {fenixSoldado.length ? (
-              <RankBlockCustom title="Soldado" img={rankInsignia["Soldado"]} members={fenixSoldado} />
+              <RankBlockCustom title="Soldado" img={resolveRankImage("Soldado de Segunda Clase", "fenix")} members={fenixSoldado} />
             ) : null}
 
             {fenixRestRanks.map((group) => (
@@ -90,13 +91,13 @@ export default function EnlistadosLayout({
             {pegasusCadetePrimero.length ? (
               <RankBlockCustom
                 title="Cadete de Primero"
-                img={rankInsignia["Cadete de Primero"]}
+                img={resolveRankImage("Aviador de Primera Clase", "pegasus")}
                 members={pegasusCadetePrimero}
               />
             ) : null}
 
             {pegasusCadete.length ? (
-              <RankBlockCustom title="Cadete" img={rankInsignia["Cadete"]} members={pegasusCadete} />
+              <RankBlockCustom title="Cadete" img={resolveRankImage("Aviador", "pegasus")} members={pegasusCadete} />
             ) : null}
 
             {pegasusRestRanks.map((group) => (

@@ -130,13 +130,30 @@ export function Navbar() {
                 className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-foreground/10 bg-background shadow-sm"
               >
                 <Link
-                  href="/usuario/ajustes"
+                  href="/perfil"
                   role="menuitem"
                   onClick={() => setMenuOpen(false)}
                   className="block px-4 py-3 text-sm text-foreground transition-colors hover:bg-foreground/5"
                 >
-                  Ajustes de perfil
+                  Mi perfil
                 </Link>
+
+                {member
+                  ? [
+                      ["/campanas", "Campañas"],
+                      ["/asistencias", "Asistencias"],
+                    ].map(([href, label]) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                        className="block px-4 py-3 text-sm text-foreground transition-colors hover:bg-foreground/5"
+                      >
+                        {label}
+                      </Link>
+                    ))
+                  : null}
 
                 {isSuperAdmin ? (
                   <Link

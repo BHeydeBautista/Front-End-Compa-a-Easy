@@ -67,7 +67,7 @@ export function SessionExpiryWatcher() {
 
       await clearSessionCookies();
 
-      const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/usuario");
+      const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/usuario") || pathname.startsWith("/perfil");
       if (isProtected) {
         router.replace("/unete");
         return;

@@ -53,19 +53,6 @@ export const divisionLogo: Record<DivisionKey, string> = {
   Pegasus: "/img/divisiones/pegasus.png",
 };
 
-export const rankInsignia: Record<Rank, string> = {
-  "Capitán": "/img/Rangos/Capitan.png",
-  "Sargento Primero": "/img/Rangos/sargento-primero.png",
-  "Sargento": "/img/Rangos/Sargento.png",
-  "Cabo Primero": "/img/Rangos/cabo-1.png",
-  "Soldado de Primero": "/img/Rangos/soldado-1.png",
-  "Soldado": "/img/Rangos/Soldado.png",
-  "Cadete de Primero": "/img/Rangos/Pegasus/cadete-1.png",
-  "Cadete": "/img/Rangos/Pegasus/cadete.png",
-  "Recluta": "/img/Rangos/Recluta.png",
-  "Aspirante": "/img/Rangos/Aspirante.png",
-};
-
 export const categories: CategoryDefinition[] = [
   { title: "Altos Mandos", layout: "single", types: ["Oficial"] },
   { title: "Suboficiales", layout: "divisions", types: ["SubOficial"] },

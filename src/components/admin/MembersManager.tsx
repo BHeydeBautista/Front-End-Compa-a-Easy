@@ -12,6 +12,8 @@ import {
   DIVISION_LABEL,
   ROLE_LABEL,
   divisionLabel,
+  isReserve,
+  manualCount,
   plain,
   teamNames,
   type AdminCourse,
@@ -105,7 +107,7 @@ export function MembersManager({
 
       <ul className="mt-5 divide-y divide-foreground/10 border-y border-foreground/10">
         {shown.map((m) => {
-          const fixed = (m.manual?.fields?.length ?? 0) + Object.keys(m.manual?.courses ?? {}).length;
+          const fixed = manualCount(m);
           const notes = [
             m.role !== "user" ? ROLE_LABEL[m.role] : null,
             m.rosterKey && !m.linkedAt ? "Todavía no entró" : null,
@@ -127,7 +129,10 @@ export function MembersManager({
                   className="h-11 w-11 shrink-0 object-contain"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-base font-semibold text-foreground">{m.name}</span>
+                  <span className="block truncate text-base font-semibold text-foreground">
+                    {m.name}
+                    {isReserve(m) ? <span className="ml-2 text-sm font-semibold text-reserve">Reserva</span> : null}
+                  </span>
                   <span className="block text-sm text-foreground/70">
                     {[m.rank?.name ?? "Sin rango", divisionLabel(m.division), m.team].filter(Boolean).join(" · ")}
                   </span>

@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { motion } from "motion/react";
 import { resolveRankImage } from "@/lib/rank-images";
 import { apiRequest } from "@/lib/api-client";
+import { CampaignsManager } from "./CampaignsManager";
 import { MembersManager } from "./MembersManager";
 import type { AdminMember, AdminRank } from "./member-types";
 
@@ -274,7 +275,7 @@ function guessRankCategory(rankName: string): string {
   return "";
 }
 
-type AdminSection = "users" | "courses" | "divisions" | "ranks" | "attendance" | "audit" | "settings";
+type AdminSection = "users" | "campaigns" | "courses" | "divisions" | "ranks" | "attendance" | "audit" | "settings";
 
 type AdminPanelMode = "full" | "attendanceOnly";
 
@@ -1063,6 +1064,7 @@ export function AdminPanel({
               ) : (
                 <>
                   {sideItem("users", "Integrantes")}
+                  {sideItem("campaigns", "Campañas y medallas")}
                   {sideItem("courses", "Cursos")}
                   {sideItem("divisions", "Divisiones")}
                   {sideItem("ranks", "Rangos")}
@@ -1139,6 +1141,10 @@ export function AdminPanel({
               onDeactivate={onDeactivate}
               onRestore={onRestore}
             />
+          ) : null}
+
+          {activeSection === "campaigns" ? (
+            <CampaignsManager members={users} backendBaseUrl={backendBaseUrl} accessToken={accessToken} />
           ) : null}
 
           {activeSection === "attendance" ? (

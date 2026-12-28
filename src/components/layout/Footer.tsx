@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ARMA_UNIT_URL } from "@/lib/arma-unit";
 import { useMember } from "@/lib/use-member";
 
 export function Footer() {
@@ -52,6 +53,12 @@ export function Footer() {
             {member ? (
               <>
                 <Link
+                  href="/campanas"
+                  className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+                >
+                  Campañas
+                </Link>
+                <Link
                   href="/calendario"
                   className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
                 >
@@ -65,6 +72,14 @@ export function Footer() {
                 </Link>
               </>
             ) : null}
+            <a
+              href={ARMA_UNIT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+            >
+              Arma Units
+            </a>
             <Link
               href="/unete"
               className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"

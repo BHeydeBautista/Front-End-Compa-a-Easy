@@ -15,6 +15,8 @@ export type AdminMember = {
   rank?: { id: number; name: string } | null;
   division?: string | null;
   category?: string | null;
+  team?: string | null;
+  teamRole?: string | null;
   missionAttendanceCount?: number;
   trainingAttendanceCount?: number;
   rosterKey?: string | null;
@@ -55,6 +57,9 @@ export function categoryForRank(name: string): MemberCategory {
   if (/coronel|mayor|capitan|teniente|oficial|comandante/.test(rank)) return "oficial";
   return "enlistado";
 }
+
+export const teamNames = (members: AdminMember[]) =>
+  [...new Set(members.flatMap((m) => (m.team ? [m.team] : [])))].sort((a, b) => a.localeCompare(b, "es"));
 
 export const divisionLabel = (value: string | null | undefined) =>
   DIVISION_LABEL[value as MemberDivision] ?? "Sin división";

@@ -45,7 +45,7 @@ export function Navbar() {
 
   const links = [
     { text: "Inicio", url: "/" },
-    { text: "Galería", url: "/#galeria" },
+    { text: "Compañía", url: "/compania" },
     { text: "Sobre nosotros", url: "/sobre" },
     { text: "Reglas", url: "/reglas" },
     { text: "Miembros", url: "/miembros" },

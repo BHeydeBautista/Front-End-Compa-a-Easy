@@ -4,6 +4,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { MemberDashboard, type MemberDashboardCourseCatalog } from "@/components/members/MemberDashboard";
 import type { MemberProgressData } from "@/components/members/MemberProgress";
+import { MemberRole } from "@/components/members/MemberRole";
+import type { PhotoStatus } from "@/components/members/ProfilePhoto";
+import { fetchDuties } from "@/lib/company";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { resolveRankImage } from "@/lib/rank-images";
 import fs from "node:fs";
@@ -39,7 +42,7 @@ type BackendDashboardResponse = {
     whatsappName: string | null;
     phoneNumber: string | null;
     discord: string | null;
-    avatarPublicId: string | null;
+    photo?: PhotoStatus;
     backgroundPublicId: string | null;
     missionAttendanceCount: number;
     trainingAttendanceCount: number;
@@ -222,6 +225,8 @@ export default async function DashboardPage() {
   const publicName = (data.user?.publicName ?? "").trim();
   const displayName = publicName || data.user?.name || session.user?.name || session.user?.email || "Usuario";
 
+  const duties = await fetchDuties(userId, rankName, approvedCourses.map((c) => c.code));
+
   return (
     <MemberDashboard
       bgSrc={backgroundSrc ?? "/img/20260123233002_1.jpg"}
@@ -246,13 +251,13 @@ export default async function DashboardPage() {
         whatsappName: data.user?.whatsappName ?? null,
         phoneNumber: data.user?.phoneNumber ?? null,
         discord: data.user?.discord ?? null,
-        avatarPublicId: data.user?.avatarPublicId ?? null,
-        backgroundPublicId: data.user?.backgroundPublicId ?? null,
       }}
       api={{
         backendBaseUrl,
         accessToken,
       }}
+      photo={data.user?.photo}
+      roleCard={duties ? <MemberRole duties={duties} isSelf /> : null}
       progress={data.user?.progress ?? null}
       canLinkRoster={data.user?.inRoster === false}
       adminEdit={role === "super_admin" ? { userId, isSelf: true } : null}

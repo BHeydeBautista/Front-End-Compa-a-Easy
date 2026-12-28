@@ -6,12 +6,14 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 import { resolveRankImage } from "@/lib/rank-images";
 import { cn } from "@/lib/utils";
+import { PhotoReview } from "./PhotoReview";
 import { MemberEditor } from "./MemberEditor";
 import {
   DIVISION_LABEL,
   ROLE_LABEL,
   divisionLabel,
   plain,
+  teamNames,
   type AdminCourse,
   type AdminMember,
   type AdminRank,
@@ -68,9 +70,10 @@ export function MembersManager({
 
   return (
     <section className="mt-6 rounded-2xl border border-foreground/10 bg-background/70 p-5 backdrop-blur sm:p-6">
-      <h2 className="text-lg font-semibold text-foreground">Integrantes</h2>
+      <PhotoReview backendBaseUrl={backendBaseUrl} accessToken={accessToken} />
+      <h2 className="mt-5 text-lg font-semibold text-foreground first:mt-0">Integrantes</h2>
       <p className="mt-1 text-sm text-foreground/70">
-        Elegí a alguien para cambiarle rango, cursos, asistencias o permisos.
+        Elegí a alguien para cambiarle rango, equipo, cursos, asistencias o permisos.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -126,7 +129,7 @@ export function MembersManager({
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold text-foreground">{m.name}</span>
                   <span className="block text-sm text-foreground/70">
-                    {m.rank?.name ?? "Sin rango"} · {divisionLabel(m.division)}
+                    {[m.rank?.name ?? "Sin rango", divisionLabel(m.division), m.team].filter(Boolean).join(" · ")}
                   </span>
                   {notes.length ? <span className="block text-xs text-foreground/60">{notes.join(" · ")}</span> : null}
                 </span>
@@ -178,6 +181,7 @@ export function MembersManager({
           member={editing}
           ranks={ranks}
           courses={courses}
+          teams={teamNames(members)}
           isSelf={editing.id === selfId}
           backendBaseUrl={backendBaseUrl}
           accessToken={accessToken}

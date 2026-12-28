@@ -25,10 +25,14 @@ type Draft = {
   rankId: number | null;
   division: string;
   category: string;
+  team: string;
+  teamRole: string;
   missions: string;
   trainings: string;
   courses: Set<number>;
 };
+
+const TEAM_ROLES = ["Líder de equipo", "Líder de equipo suplente", "Integrante"];
 
 const toDraft = (m: AdminMember): Draft => ({
   name: m.name,
@@ -36,6 +40,8 @@ const toDraft = (m: AdminMember): Draft => ({
   rankId: m.rankId ?? null,
   division: m.division ?? "fenix",
   category: m.category ?? "",
+  team: m.team ?? "",
+  teamRole: m.teamRole ?? "",
   missions: String(m.missionAttendanceCount ?? 0),
   trainings: String(m.trainingAttendanceCount ?? 0),
   courses: new Set((m.approvedCourses ?? []).flatMap((a) => (a.course ? [a.course.id] : []))),
@@ -102,6 +108,7 @@ export function MemberEditor({
   member,
   ranks,
   courses,
+  teams,
   backendBaseUrl,
   accessToken,
   isSelf,
@@ -111,6 +118,8 @@ export function MemberEditor({
   member: AdminMember;
   ranks: AdminRank[];
   courses: AdminCourse[];
+  /** Los equipos que ya existen, para elegir. */
+  teams: string[];
   backendBaseUrl: string;
   accessToken: string;
   isSelf: boolean;
@@ -143,6 +152,9 @@ export function MemberEditor({
     if (draft.rankId !== original.rankId) p.rankId = draft.rankId;
     if (draft.division !== original.division) p.division = draft.division;
     if (draft.category !== original.category) p.category = draft.category || null;
+    if (draft.team.trim() !== original.team) p.team = draft.team.trim() || null;
+    const teamRole = draft.team.trim() ? draft.teamRole || "Integrante" : "";
+    if (teamRole !== original.teamRole) p.teamRole = teamRole || null;
     if (draft.missions !== original.missions) p.missionAttendanceCount = Number(draft.missions);
     if (draft.trainings !== original.trainings) p.trainingAttendanceCount = Number(draft.trainings);
     let total = Object.keys(p).length;
@@ -271,6 +283,35 @@ export function MemberEditor({
                   <option key={value} value={value}>
                     {label}
                   </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Equipo de fuego">
+              <input
+                className={control}
+                list="equipos-de-fuego"
+                value={draft.team}
+                maxLength={60}
+                placeholder="Sin equipo"
+                onChange={(e) => set("team", e.target.value)}
+              />
+              <datalist id="equipos-de-fuego">
+                {teams.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
+              <span className="mt-1.5 block text-xs text-foreground/60">Elegí uno o escribí el nombre de uno nuevo.</span>
+            </Field>
+            <Field label="Puesto en el equipo">
+              <select
+                className={control}
+                value={draft.team.trim() ? draft.teamRole || "Integrante" : ""}
+                disabled={!draft.team.trim()}
+                onChange={(e) => set("teamRole", e.target.value)}
+              >
+                {draft.team.trim() ? null : <option value="">Sin equipo</option>}
+                {[...new Set([...TEAM_ROLES, ...(draft.teamRole ? [draft.teamRole] : [])])].map((r) => (
+                  <option key={r}>{r}</option>
                 ))}
               </select>
             </Field>

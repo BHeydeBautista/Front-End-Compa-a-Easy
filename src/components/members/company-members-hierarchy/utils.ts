@@ -55,6 +55,7 @@ export const buildCategoryGroups = (inputs = activeMembers): CategoryGroup[] => 
     division: normalizeDivision(m.division),
     avatarUrl: toAvatar(m.name),
     reserve: m.reserve,
+    photoId: m.photoId,
   }));
 
   const byName = (a: CompanyMember, b: CompanyMember) => a.name.localeCompare(b.name);

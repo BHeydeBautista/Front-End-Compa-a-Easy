@@ -4,6 +4,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { MemberDashboard, type MemberDashboardCourseCatalog } from "@/components/members/MemberDashboard";
 import type { MemberProgressData } from "@/components/members/MemberProgress";
+import { MemberRole } from "@/components/members/MemberRole";
+import type { PhotoStatus } from "@/components/members/ProfilePhoto";
+import { fetchDuties } from "@/lib/company";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { resolveRankImage } from "@/lib/rank-images";
 import fs from "node:fs";
@@ -87,6 +90,7 @@ type AdminProfileResponse = {
     missionAttendanceCount: number;
     trainingAttendanceCount: number;
     progress?: MemberProgressData | null;
+    photo?: PhotoStatus;
   };
   courses: {
     approved: Array<{ course: { code: string; name: string } | null }>;
@@ -100,7 +104,7 @@ type PublicProfileResponse = {
   category: string | null;
   division: string | null;
   rank: { id: number; name: string } | null;
-  avatarPublicId?: string | null;
+  photoId?: string | null;
   backgroundPublicId?: string | null;
   courses: {
     approved: Array<{ code: string; name: string }>;
@@ -201,8 +205,13 @@ export default async function UsuarioPerfilPublicoPage({
     crop: "fill",
   });
 
+  const duties = await fetchDuties(userId, rankName, approved.map((c) => c.code));
+  const photo = full?.user.photo ?? { approved: data.photoId ?? null, pending: null, rejected: false };
+
   return (
     <MemberDashboard
+      photo={photo}
+      roleCard={duties ? <MemberRole duties={duties} isSelf={Number(sessionUser?.id) === userId} /> : null}
       bgSrc={backgroundSrc ?? "/img/20260123233002_1.jpg"}
       member={{
         nombre: data.name ?? "Usuario",
@@ -225,8 +234,6 @@ export default async function UsuarioPerfilPublicoPage({
         whatsappName: full?.user.whatsappName ?? null,
         phoneNumber: full?.user.phoneNumber ?? null,
         discord: full?.user.discord ?? null,
-        avatarPublicId: data.avatarPublicId ?? null,
-        backgroundPublicId: data.backgroundPublicId ?? null,
       }}
       api={{
         backendBaseUrl,

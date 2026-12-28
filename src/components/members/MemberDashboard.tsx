@@ -5,12 +5,11 @@ import { motion, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
 import { CourseShowcase, type CourseEntry } from "@/components/members/CourseShowcase";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { LinkRosterAccount, MemberProgress, type MemberProgressData } from "@/components/members/MemberProgress";
+import { PhotoReview } from "@/components/admin/PhotoReview";
 import { EditMemberButton } from "@/components/admin/EditMemberButton";
-import { cloudinaryImageUrl } from "@/lib/cloudinary";
-import { Pencil } from "lucide-react";
-import Cropper, { type Area } from "react-easy-crop";
+import { ProfilePhoto, type PhotoStatus } from "@/components/members/ProfilePhoto";
 
 export type MemberDashboardCourseCatalog = Record<string, string>;
 
@@ -40,8 +39,6 @@ export function MemberDashboard(props: {
     whatsappName: string | null;
     phoneNumber: string | null;
     discord: string | null;
-    avatarPublicId: string | null;
-    backgroundPublicId: string | null;
   };
   api: {
     backendBaseUrl: string;
@@ -54,6 +51,9 @@ export function MemberDashboard(props: {
   courseLogos: Record<string, string>;
   readOnly?: boolean;
   showPrivateDetails?: boolean;
+  /** Qué le toca hacer según la planilla (se arma en el servidor). */
+  roleCard?: ReactNode;
+  photo?: PhotoStatus;
   /** Un administrador mirando el perfil: puede editarlo. */
   adminEdit?: { userId: number; isSelf: boolean } | null;
 }) {
@@ -74,6 +74,8 @@ export function MemberDashboard(props: {
     readOnly = false,
     showPrivateDetails = true,
     adminEdit = null,
+    roleCard = null,
+    photo = { approved: null, pending: null, rejected: false },
   } = props;
 
   const [form, setForm] = useState(() => ({
@@ -87,14 +89,6 @@ export function MemberDashboard(props: {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState<string | null>(null);
 
-  const [avatarBusy, setAvatarBusy] = useState(false);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [backgroundBusy, setBackgroundBusy] = useState(false);
-  const [backgroundError, setBackgroundError] = useState<string | null>(null);
-
-  const avatarPickerRef = useRef<HTMLInputElement | null>(null);
-  const backgroundPickerRef = useRef<HTMLInputElement | null>(null);
-
   const inputClassName =
     "mt-1 w-full rounded-xl border border-foreground/10 bg-background/40 px-3 py-2 text-sm text-foreground placeholder:text-foreground/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20";
 
@@ -105,129 +99,6 @@ export function MemberDashboard(props: {
     if (saving) return false;
     return true;
   }, [readOnly, saving]);
-
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-  const cloudinaryReady = Boolean(cloudName && uploadPreset);
-
-  const mediaEditingEnabled = false;
-
-  const [pendingImage, setPendingImage] = useState<
-    | null
-    | {
-        kind: "avatar" | "background";
-        file: File;
-        previewUrl: string;
-      }
-  >(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const [confirmBusy, setConfirmBusy] = useState(false);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-
-  const cropAspect = pendingImage?.kind === "background" ? 16 / 9 : 1;
-
-  function resetCropState() {
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
-    setCroppedAreaPixels(null);
-    setConfirmError(null);
-  }
-
-  async function cropToBlob(imageSrc: string, area: Area) {
-    const image: HTMLImageElement = await new Promise((resolve, reject) => {
-      const img = new window.Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("IMAGE_LOAD_FAILED"));
-      img.src = imageSrc;
-    });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(area.width));
-    canvas.height = Math.max(1, Math.floor(area.height));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("CANVAS_NOT_SUPPORTED");
-
-    ctx.drawImage(
-      image,
-      area.x,
-      area.y,
-      area.width,
-      area.height,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-
-    const blob: Blob = await new Promise((resolve, reject) => {
-      canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error("CROP_TO_BLOB_FAILED"))),
-        "image/jpeg",
-        0.92,
-      );
-    });
-
-    return blob;
-  }
-
-  async function uploadToCloudinary(file: File, folder: string) {
-    if (!cloudName || !uploadPreset) {
-      throw new Error(
-        "Cloudinary no está configurado: faltan NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME o NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET.",
-      );
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", uploadPreset);
-    formData.append("folder", folder);
-
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!response.ok) {
-      let message = "CLOUDINARY_UPLOAD_FAILED";
-      try {
-        const json: unknown = await response.json();
-        const isRecord = (v: unknown): v is Record<string, unknown> =>
-          Boolean(v) && typeof v === "object";
-
-        const error = isRecord(json) ? json.error : undefined;
-        const m =
-          isRecord(error) && typeof error.message === "string"
-            ? error.message.trim()
-            : "";
-        if (m) message = m;
-      } catch {
-        const text = await response.text().catch(() => "");
-        const t = String(text ?? "").trim();
-        if (t) message = t;
-      }
-
-      const normalized = message.toLowerCase();
-      if (normalized.includes("upload preset") && normalized.includes("not found")) {
-        throw new Error(
-          `Cloudinary dice: "Upload preset not found". Preset enviado: "${uploadPreset}". ` +
-            `Revisa en Cloudinary > Settings > Upload > Upload presets que exista EXACTAMENTE con ese nombre ` +
-            `y que sea Unsigned (si estás subiendo desde el navegador).`,
-        );
-      }
-      throw new Error(message);
-    }
-
-    const json: unknown = await response.json();
-    const publicId =
-      json && typeof json === "object" && "public_id" in json
-        ? String((json as { public_id?: unknown }).public_id ?? "").trim()
-        : "";
-    if (!publicId) throw new Error("CLOUDINARY_NO_PUBLIC_ID");
-    return publicId;
-  }
 
   async function onSaveProfile() {
     if (readOnly) return;
@@ -270,74 +141,6 @@ export function MemberDashboard(props: {
       setSaveError("No se pudo guardar los cambios.");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function uploadAvatarFile(file: File) {
-    setAvatarBusy(true);
-    setAvatarError(null);
-    try {
-      const publicId = await uploadToCloudinary(file, "compania-easy/avatars");
-      const res = await fetch(`${api.backendBaseUrl}/auth/profile/avatar`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${api.accessToken}`,
-        },
-        body: JSON.stringify({ publicId }),
-      });
-
-      if (res.status === 401 || res.status === 403) {
-        window.location.assign("/api/auth/logout?next=/unete");
-        return;
-      }
-
-      if (!res.ok) {
-        const msg = await res.text().catch(() => "");
-        setAvatarError(msg || "No se pudo actualizar el avatar.");
-        return;
-      }
-
-      router.refresh();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      setAvatarError(msg || "No se pudo actualizar el avatar.");
-    } finally {
-      setAvatarBusy(false);
-    }
-  }
-
-  async function uploadBackgroundFile(file: File) {
-    setBackgroundBusy(true);
-    setBackgroundError(null);
-    try {
-      const publicId = await uploadToCloudinary(file, "compania-easy/backgrounds");
-      const res = await fetch(`${api.backendBaseUrl}/auth/profile/background`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${api.accessToken}`,
-        },
-        body: JSON.stringify({ publicId }),
-      });
-
-      if (res.status === 401 || res.status === 403) {
-        window.location.assign("/api/auth/logout?next=/unete");
-        return;
-      }
-
-      if (!res.ok) {
-        const msg = await res.text().catch(() => "");
-        setBackgroundError(msg || "No se pudo actualizar el fondo.");
-        return;
-      }
-
-      router.refresh();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      setBackgroundError(msg || "No se pudo actualizar el fondo.");
-    } finally {
-      setBackgroundBusy(false);
     }
   }
 
@@ -387,71 +190,6 @@ export function MemberDashboard(props: {
     .filter(Boolean)
     .join(" • ");
 
-  const avatarUrl = cloudinaryImageUrl(profile.avatarPublicId, {
-    w: 800,
-    h: 800,
-    crop: "fill",
-    gravity: "face",
-  });
-
-  async function openEditor(kind: "avatar" | "background", file: File) {
-    if (!mediaEditingEnabled) {
-      const msg = "La edición de avatar/fondo está deshabilitada por ahora.";
-      if (kind === "avatar") setAvatarError(msg);
-      else setBackgroundError(msg);
-      return;
-    }
-    if (!cloudinaryReady) {
-      const msg = "Cloudinary no está configurado.";
-      if (kind === "avatar") setAvatarError(msg);
-      else setBackgroundError(msg);
-      return;
-    }
-
-    resetCropState();
-    const previewUrl = URL.createObjectURL(file);
-    setPendingImage({ kind, file, previewUrl });
-  }
-
-  function closeEditor() {
-    if (pendingImage?.previewUrl) {
-      URL.revokeObjectURL(pendingImage.previewUrl);
-    }
-    setPendingImage(null);
-    resetCropState();
-  }
-
-  async function confirmEditor() {
-    if (!pendingImage) return;
-    if (!croppedAreaPixels) {
-      setConfirmError("Ajusta la imagen antes de confirmar.");
-      return;
-    }
-
-    setConfirmBusy(true);
-    setConfirmError(null);
-
-    try {
-      const blob = await cropToBlob(pendingImage.previewUrl, croppedAreaPixels);
-      const outFile = new File([blob], pendingImage.file.name.replace(/\.[^.]+$/, "") + ".jpg", {
-        type: "image/jpeg",
-      });
-
-      if (pendingImage.kind === "avatar") {
-        await uploadAvatarFile(outFile);
-      } else {
-        await uploadBackgroundFile(outFile);
-      }
-
-      closeEditor();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      setConfirmError(msg || "No se pudo procesar la imagen.");
-    } finally {
-      setConfirmBusy(false);
-    }
-  }
-
   return (
     <main className="group relative min-h-[calc(100vh-64px)] overflow-hidden">
       {bgSrc ? (
@@ -464,41 +202,6 @@ export function MemberDashboard(props: {
           priority
           aria-hidden="true"
         />
-      ) : null}
-
-      {!readOnly && mediaEditingEnabled ? (
-        <>
-          <input
-            ref={backgroundPickerRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0] ?? null;
-              e.currentTarget.value = "";
-              if (!file) return;
-              await openEditor("background", file);
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => backgroundPickerRef.current?.click()}
-            disabled={backgroundBusy || !cloudinaryReady}
-            title={!cloudinaryReady ? "Cloudinary no está configurado" : "Cambiar fondo"}
-            className={cn(
-              "absolute right-4 top-4 z-20 inline-flex h-10 items-center justify-center gap-2 rounded-full border border-foreground/10 px-4 text-sm font-semibold",
-              "bg-background/40 backdrop-blur supports-[backdrop-filter]:bg-background/30",
-              "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100",
-              backgroundBusy || !cloudinaryReady
-                ? "text-foreground/50 cursor-not-allowed"
-                : "text-foreground hover:bg-foreground/10",
-            )}
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            Fondo
-          </button>
-        </>
       ) : null}
 
       {/* Global overlay: makes the HUD readable without feeling like a single floating card */}
@@ -563,75 +266,20 @@ export function MemberDashboard(props: {
                 </div>
 
                 {adminEdit ? <EditMemberButton {...adminEdit} {...api} /> : null}
+                {adminEdit?.isSelf ? <PhotoReview {...api} /> : null}
 
-                {(avatarUrl || member.escudoImg) ? (
-                  <motion.div
-                    variants={item}
-                    whileHover={reduceMotion ? undefined : { scale: 1.01 }}
-                    className={cn(
-                      "mt-5 relative overflow-hidden",
-                      "rounded-2xl border border-foreground/10",
-                      "bg-foreground/5"
-                    )}
-                  >
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.10),transparent_60%)]" aria-hidden="true" />
-                    <div className="relative aspect-[4/3] group/avatar">
-                      {!readOnly && mediaEditingEnabled ? (
-                        <>
-                          <input
-                            ref={avatarPickerRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0] ?? null;
-                              e.currentTarget.value = "";
-                              if (!file) return;
-                              await openEditor("avatar", file);
-                            }}
-                          />
-
-                          <button
-                            type="button"
-                            onClick={() => avatarPickerRef.current?.click()}
-                            disabled={avatarBusy || !cloudinaryReady}
-                            title={!cloudinaryReady ? "Cloudinary no está configurado" : "Cambiar avatar"}
-                            className={cn(
-                              "absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-foreground/10",
-                              "bg-background/40 backdrop-blur supports-[backdrop-filter]:bg-background/30",
-                              "opacity-0 transition-opacity group-hover/avatar:opacity-100 focus-visible:opacity-100",
-                              avatarBusy || !cloudinaryReady
-                                ? "text-foreground/50 cursor-not-allowed"
-                                : "text-foreground hover:bg-foreground/10",
-                            )}
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </>
-                      ) : null}
-
-                      <Image
-                        src={avatarUrl || (member.escudoImg as string)}
-                        alt="Avatar"
-                        fill
-                        sizes="360px"
-                        className={cn(
-                          avatarUrl ? "object-cover" : "object-contain p-10",
-                        )}
-                        priority
-                      />
-                    </div>
-
-                    {!readOnly && avatarError ? (
-                      <p className="mt-3 text-xs font-semibold text-destructive">{avatarError}</p>
-                    ) : null}
-                    {!readOnly && backgroundError ? (
-                      <p className="mt-2 text-xs font-semibold text-destructive">{backgroundError}</p>
-                    ) : null}
-                  </motion.div>
-                ) : null}
+                <ProfilePhoto
+                  photo={photo}
+                  name={member.nombre}
+                  fallback={member.escudoImg ?? "/brand/logo2.png"}
+                  api={api}
+                  canUpload={!readOnly}
+                  removeUserId={adminEdit && !adminEdit.isSelf ? adminEdit.userId : null}
+                />
               </div>
             </motion.section>
+
+            {roleCard}
 
             {showPrivateDetails ? (
               <>
@@ -855,87 +503,6 @@ export function MemberDashboard(props: {
 
       </motion.div>
 
-      {pendingImage ? (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="absolute inset-0" aria-hidden="true" />
-
-          <div className="relative mx-auto flex h-full w-full max-w-3xl flex-col px-4 py-4 sm:px-6 sm:py-6">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  {pendingImage.kind === "avatar" ? "Ajustar avatar" : "Ajustar fondo"}
-                </p>
-                <p className="mt-1 text-xs font-semibold tracking-wide text-foreground/60">
-                  Arrastra para mover. Usa el zoom y luego confirma.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeEditor}
-                disabled={confirmBusy}
-                className={cn(
-                  "inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold",
-                  confirmBusy
-                    ? "bg-foreground/20 text-foreground/50 cursor-not-allowed"
-                    : "bg-foreground/10 text-foreground hover:bg-foreground/15",
-                )}
-              >
-                Cancelar
-              </button>
-            </div>
-
-            <div className="mt-4 relative flex-1 overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5">
-              <Cropper
-                image={pendingImage.previewUrl}
-                crop={crop}
-                zoom={zoom}
-                aspect={cropAspect}
-                onCropChange={setCrop}
-                onZoomChange={setZoom}
-                onCropComplete={(_, areaPixels) => setCroppedAreaPixels(areaPixels)}
-                objectFit={pendingImage.kind === "background" ? "horizontal-cover" : "cover"}
-                showGrid={pendingImage.kind !== "avatar"}
-              />
-            </div>
-
-            <div className="mt-4 grid gap-3">
-              <div className="flex items-center gap-4">
-                <p className="text-xs font-semibold tracking-[0.14em] text-foreground/70 uppercase">Zoom</p>
-                <input
-                  type="range"
-                  min={1}
-                  max={3}
-                  step={0.01}
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                  className="w-full"
-                />
-              </div>
-
-              {confirmError ? (
-                <p className="text-xs font-semibold text-destructive">{confirmError}</p>
-              ) : null}
-
-              <div className="flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={confirmEditor}
-                  disabled={confirmBusy}
-                  className={cn(
-                    "inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors",
-                    confirmBusy
-                      ? "bg-foreground/20 text-foreground/50 cursor-not-allowed"
-                      : "bg-foreground text-background hover:bg-foreground/90",
-                  )}
-                >
-                  {confirmBusy ? "Guardando..." : "Confirmar"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </main>
   );
 }

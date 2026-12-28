@@ -12,6 +12,7 @@ type PublicMemberResponse = {
   division: string | null;
   rank: { id: number; name: string } | null;
   reserve?: boolean;
+  photoId?: string | null;
 };
 
 function mapCategory(category: string | null | undefined): MemberType | null {
@@ -32,6 +33,7 @@ export default async function MiembrosPage() {
         type: mapCategory(u.category) ?? "Enlistado",
         division: u.division ?? "",
         rank: String(u.rank?.name ?? "").trim() || "Aspirante",
+        photoId: u.photoId ?? null,
         reserve: Boolean(u.reserve),
       }) satisfies ActiveMemberInput,
   );

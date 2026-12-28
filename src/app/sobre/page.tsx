@@ -1,7 +1,7 @@
+import Link from "next/link";
 import { Section } from "@/components/ui/Section";
 import { HorizontalTimeline } from "@/components/about/HorizontalTimeline";
 import { DivisionPanel } from "@/components/about/DivisionPanel";
-import { RankTables } from "@/components/about/RankTables";
 import { CareerPath } from "@/components/about/CareerPath";
 
 export default function SobrePage() {
@@ -18,8 +18,7 @@ export default function SobrePage() {
               <p>
                 La Compañía Easy nació en 2023 tras el cierre de la Compañía Privada Cerberus. Surgió como su
                 heredera directa, manteniendo su estructura, valores y filosofía operativa. En aquel entonces,
-                el mando pasó del Capitán Faceman al Sargento Mayor Winters, quien actualmente se desempeña como
-                Capitán de la Compañía.
+                el mando pasó del Capitán Faceman al Sargento Mayor Winters, quien hoy sigue al frente de la Compañía.
               </p>
               <p>
                 Desde sus inicios, Easy continuó con la misma línea de enseñanza, entrenamiento y ejecución
@@ -43,7 +42,7 @@ export default function SobrePage() {
                 {[
                   { k: "Fundación", v: "2023" },
                   { k: "Legado", v: "Cerberus" },
-                  { k: "Mando", v: "Cap. Winters" },
+                  { k: "Mando", v: "Winters" },
                   { k: "Enfoque", v: "Simulación táctica" },
                 ].map((row) => (
                   <div key={row.k} className="flex items-center justify-between gap-6 py-3">
@@ -67,7 +66,7 @@ export default function SobrePage() {
                 points: [
                   "Tras el cierre de Cerberus, nace oficialmente Compañía Easy como heredera directa.",
                   "Inicio con 25 miembros activos.",
-                  "Traspaso de mando del Capitán Faceman al entonces Sargento Mayor Winters (actual Capitán).",
+                  "Traspaso de mando del Capitán Faceman al entonces Sargento Mayor Winters.",
                   "Se adopta doctrina operativa, estructura y estándares de entrenamiento heredados.",
                   "Primer ciclo formal de instrucción interna bajo el nuevo estandarte.",
                 ],
@@ -165,17 +164,12 @@ export default function SobrePage() {
         <div className="space-y-6">
           <CareerPath />
 
-          <div className="rounded-2xl border border-foreground/10 bg-background p-6">
-            <p className="text-sm font-semibold text-foreground">Jerarquía y equivalencias</p>
-            <p className="mt-2 text-sm leading-7 text-foreground/70">
-              La jerarquía se divide en Oficiales, Suboficiales y Enlistados. Fénix y Pegasus mantienen equivalencia
-              jerárquica, adaptada a su especialización.
-            </p>
-
-            <div className="mt-6">
-              <RankTables />
-            </div>
-          </div>
+          <Link
+            href="/compania/rangos"
+            className="inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
+          >
+            Ver los rangos y qué hace cada uno
+          </Link>
         </div>
       </Section>
     </div>

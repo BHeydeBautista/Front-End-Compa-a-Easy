@@ -30,7 +30,7 @@ type RankImageVariants = {
   PEGASUS?: string;
 };
 
-// Canonical mapping aligned with `components/about/RankTables.tsx`.
+// Insignia de cada grado.
 const RANK_IMAGES: Record<string, RankImageVariants> = {
   // Alto mando
   CORONEL: { default: "/img/Rangos/Coronel.png" },
@@ -114,17 +114,15 @@ function lookupRankVariants(rawKey: string): RankImageVariants | null {
   return null;
 }
 
-export function resolveRankImage(rankName: string | null | undefined, division?: string | null): string {
+/** Insignia del rango, o null si todavía no tenemos la imagen. */
+export function findRankImage(rankName: string | null | undefined, division?: string | null): string | null {
   const raw = String(rankName ?? "").trim();
-  if (!raw) return FALLBACK_RANK_IMAGE;
+  const variants = lookupRankVariants(normalizeRankKey(raw));
+  if (!variants) return null;
+  const pegasus = normalizeDivisionKey(division) === "PEGASUS" || isPegasusHint(raw);
+  return pegasus && variants.PEGASUS ? variants.PEGASUS : variants.default;
+}
 
-  const divisionKey = normalizeDivisionKey(division);
-  const pegasus = divisionKey === "PEGASUS" || isPegasusHint(raw);
-
-  const key = normalizeRankKey(raw);
-  const variants = lookupRankVariants(key);
-  if (!variants) return FALLBACK_RANK_IMAGE;
-
-  if (pegasus && variants.PEGASUS) return variants.PEGASUS;
-  return variants.default;
+export function resolveRankImage(rankName: string | null | undefined, division?: string | null): string {
+  return findRankImage(rankName, division) ?? FALLBACK_RANK_IMAGE;
 }

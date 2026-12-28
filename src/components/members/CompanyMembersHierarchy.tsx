@@ -5,6 +5,7 @@ import { useState } from "react";
 import { plain } from "@/components/admin/member-types";
 import { Section } from "@/components/ui/Section";
 import { fadeStyles } from "./company-members-hierarchy/styles";
+import { isLeader } from "./company-members-hierarchy/leader";
 import { buildCategoryGroups } from "./company-members-hierarchy/utils";
 import type { ActiveMemberInput } from "./company-members-hierarchy/types";
 import CategoryPanel from "./company-members-hierarchy/ui/CategoryPanel";
@@ -20,7 +21,12 @@ export default function CompanyMembersHierarchy({
   const [query, setQuery] = useState("");
   const q = plain(query.trim());
   const shown = q ? members.filter((m) => plain(m.name).includes(q) || plain(m.rank).includes(q)) : members;
-  const categoryGroups = buildCategoryGroups(shown);
+  // Quien lidera va siempre arriba: su grado puede ser temporal y menor que otros.
+  const leaders = shown.filter((m) => isLeader(m.name));
+  const categoryGroups = buildCategoryGroups(shown.filter((m) => !isLeader(m.name)));
+  const leaderBlocks = buildCategoryGroups(leaders).flatMap((c) =>
+    c.layout === "single" ? c.ranks : [...c.divisions.Fenix, ...c.divisions.Pegasus],
+  );
 
   return (
     <main className="relative min-h-[calc(100vh-64px)] overflow-hidden">
@@ -63,6 +69,13 @@ export default function CompanyMembersHierarchy({
           </p>
         ) : null}
         <div className="grid gap-10">
+          {leaderBlocks.length ? (
+            <CategoryPanel title="Mando">
+              {leaderBlocks.map((group) => (
+                <RankBlock key={group.rank} group={group} />
+              ))}
+            </CategoryPanel>
+          ) : null}
           {categoryGroups.map((category) => (
             <CategoryPanel key={category.title} title={category.title}>
               {category.layout === "single" ? (

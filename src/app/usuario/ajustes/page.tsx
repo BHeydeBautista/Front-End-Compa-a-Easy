@@ -7,6 +7,9 @@ import {
   type MemberDashboardCourseCatalog,
 } from "@/components/members/MemberDashboard";
 import type { MemberProgressData } from "@/components/members/MemberProgress";
+import { MemberRole } from "@/components/members/MemberRole";
+import type { PhotoStatus } from "@/components/members/ProfilePhoto";
+import { fetchDuties } from "@/lib/company";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { resolveRankImage } from "@/lib/rank-images";
 import fs from "node:fs";
@@ -42,7 +45,7 @@ type BackendDashboardResponse = {
     whatsappName: string | null;
     phoneNumber: string | null;
     discord: string | null;
-    avatarPublicId: string | null;
+    photo?: PhotoStatus;
     backgroundPublicId: string | null;
     missionAttendanceCount: number;
     trainingAttendanceCount: number;
@@ -219,6 +222,8 @@ export default async function AjustesPerfilPage() {
   const role = String((data.user?.role ?? (session as any).user?.role ?? "")).toLowerCase();
   const divisionRaw = data.user?.division ?? null;
 
+  const duties = await fetchDuties(userId, rankName, approvedCourses.map((c) => c.code));
+
   return (
     <MemberDashboard
       bgSrc={backgroundSrc ?? "/img/20260123233002_1.jpg"}
@@ -244,13 +249,13 @@ export default async function AjustesPerfilPage() {
         whatsappName: data.user?.whatsappName ?? null,
         phoneNumber: data.user?.phoneNumber ?? null,
         discord: data.user?.discord ?? null,
-        avatarPublicId: data.user?.avatarPublicId ?? null,
-        backgroundPublicId: data.user?.backgroundPublicId ?? null,
       }}
       api={{
         backendBaseUrl,
         accessToken,
       }}
+      photo={data.user?.photo}
+      roleCard={duties ? <MemberRole duties={duties} isSelf /> : null}
       progress={data.user?.progress ?? null}
       canLinkRoster={data.user?.inRoster === false}
       canEditGallery={role === "editor" || role === "moderator" || role === "super_admin"}

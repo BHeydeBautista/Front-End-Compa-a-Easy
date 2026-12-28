@@ -12,6 +12,7 @@ export type CompanyMember = {
   type: MemberType;
   division: DivisionKey;
   avatarUrl: string;
+  photoId?: string | null;
   reserve?: boolean;
 };
 
@@ -45,5 +46,6 @@ export type ActiveMemberInput = {
   rank: Rank;
   type: MemberType;
   division: string;
+  photoId?: string | null;
   reserve?: boolean;
 };

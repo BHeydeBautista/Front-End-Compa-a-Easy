@@ -22,6 +22,12 @@ export function Footer() {
               Galería
             </Link>
             <Link
+              href="/compania"
+              className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+            >
+              Compañía
+            </Link>
+            <Link
               href="/sobre"
               className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
             >

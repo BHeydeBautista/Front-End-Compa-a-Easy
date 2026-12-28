@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import { MemberEditor } from "./MemberEditor";
-import type { AdminCourse, AdminMember, AdminRank } from "./member-types";
+import { teamNames, type AdminCourse, type AdminMember, type AdminRank } from "./member-types";
 
-type Loaded = { member: AdminMember; ranks: AdminRank[]; courses: AdminCourse[] };
+type Loaded = { member: AdminMember; teams: string[]; ranks: AdminRank[]; courses: AdminCourse[] };
 
 /** Abre la ficha de edición desde el perfil. Solo para administradores. */
 export function EditMemberButton({
@@ -38,7 +38,7 @@ export function EditMemberButton({
       ]);
       const member = members.find((m) => m.id === userId);
       if (!member) throw new Error("No encontramos a este integrante.");
-      setData({ member, ranks, courses });
+      setData({ member, teams: teamNames(members), ranks, courses });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -55,7 +55,7 @@ export function EditMemberButton({
         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50 disabled:opacity-60"
       >
         <Pencil className="h-4 w-4" aria-hidden="true" />
-        {busy ? "Abriendo…" : "Editar rango, cursos y asistencias"}
+        {busy ? "Abriendo…" : "Editar rango, cursos y equipo"}
       </button>
       {error ? <p role="alert" className="mt-2 text-sm font-semibold text-reserve">{error}</p> : null}
       {data ? (

@@ -143,6 +143,9 @@ function resolveCourseLogo(courseCode: string) {
   return courseLogoByKey[key] ?? null;
 }
 
+// El servidor gratuito puede tardar cerca de un minuto en despertarse.
+export const maxDuration = 60;
+
 export default async function AjustesPerfilPage() {
   let session = null;
   try {
@@ -173,6 +176,7 @@ export default async function AjustesPerfilPage() {
         Authorization: `Bearer ${accessToken}`,
       },
       cache: "no-store",
+    signal: AbortSignal.timeout(50_000),
     },
   );
 
@@ -180,14 +184,7 @@ export default async function AjustesPerfilPage() {
     redirect("/api/auth/logout?next=/unete");
   }
 
-  if (!response.ok) {
-    return (
-      <div className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Perfil</h1>
-        <p className="mt-3 text-sm text-foreground/70">No se pudo cargar tu información.</p>
-      </div>
-    );
-  }
+  if (!response.ok) throw new Error(`El servidor respondió ${response.status}`);
 
   const data = (await response.json()) as BackendDashboardResponse;
 

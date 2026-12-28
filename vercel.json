@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/auth/warmup",
+      "schedule": "0 11 * * *"
+    }
+  ]
+}

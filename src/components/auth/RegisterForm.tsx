@@ -4,38 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { getProviders, signIn } from "next-auth/react";
 
-async function warmupBackend(options?: {
-  totalBudgetMs?: number;
-  perTryTimeoutMs?: number;
-  pauseMs?: number;
-}) {
-  const totalBudgetMs = options?.totalBudgetMs ?? 25_000;
-  const perTryTimeoutMs = options?.perTryTimeoutMs ?? 8_000;
-  const pauseMs = options?.pauseMs ?? 700;
-
-  const start = Date.now();
-  while (Date.now() - start < totalBudgetMs) {
-    const controller = new AbortController();
-    const id = window.setTimeout(() => controller.abort(), perTryTimeoutMs);
-    try {
-      const res = await fetch("/api/auth/warmup", {
-        method: "GET",
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (res.ok) return true;
-    } catch {
-      // ignore
-    } finally {
-      window.clearTimeout(id);
-    }
-
-    await new Promise((r) => window.setTimeout(r, pauseMs));
-  }
-
-  return false;
-}
-
 function GoogleIcon(props: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className={props.className} focusable="false">
@@ -110,7 +78,6 @@ export function RegisterForm() {
         <button
           type="button"
           onClick={async () => {
-            await warmupBackend();
             await signIn("google", { callbackUrl: "/dashboard" });
           }}
           className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-foreground/10 bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
@@ -123,7 +90,6 @@ export function RegisterForm() {
           <button
             type="button"
             onClick={async () => {
-              await warmupBackend();
               await signIn("azure-ad", { callbackUrl: "/dashboard" });
             }}
             className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-foreground/10 bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"

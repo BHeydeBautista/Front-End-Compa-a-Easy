@@ -1,40 +1,20 @@
 import Link from "next/link";
 import { MonthCalendar } from "@/components/calendar/MonthCalendar";
 import { Section } from "@/components/ui/Section";
-import { fetchPublic } from "@/lib/public-backend";
-import { memberAccess } from "@/lib/member-access";
+import { MembersOnly } from "@/components/auth/MembersOnly";
+import { fetchSessions, memberAccess } from "@/lib/member-access";
 import { SEASON_START, argentinaDate, formatDate } from "@/lib/schedule";
 
 export const metadata = { title: "Calendario | Compañía Easy" };
 export const maxDuration = 60;
 
-const REASON = {
-  guest: "Iniciá sesión con tu cuenta para verlo.",
-  outsider: "Tu cuenta todavía no tiene rango. Vas a poder verlo cuando entres como Aspirante.",
-  unknown: "No pudimos comprobar tu cuenta. Probá de nuevo en un minuto.",
-};
-
 type ServerSession = { id: number; fecha: string; mision: string; jugadores: unknown[] };
 
 export default async function CalendarioPage() {
   const access = await memberAccess();
-  if (access !== "member") {
-    return (
-      <Section title="Calendario" subtitle="Es solo para integrantes de la Compañía.">
-        <p className="text-base text-foreground/85">{REASON[access]}</p>
-        {access === "guest" ? (
-          <Link
-            href="/unete"
-            className="mt-6 inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
-          >
-            Iniciar sesión
-          </Link>
-        ) : null}
-      </Section>
-    );
-  }
+  if (access !== "member") return <MembersOnly title="Calendario" access={access} />;
 
-  const sessions = await fetchPublic<ServerSession[]>("/public/sessions", 60);
+  const sessions = await fetchSessions<ServerSession>();
   const today = argentinaDate(new Date().getTime());
 
   return (

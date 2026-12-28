@@ -1,8 +1,8 @@
 import { Section } from "@/components/ui/Section";
 import { AttendanceRanking } from "@/components/calendar/AttendanceRanking";
-import { fetchPublic } from "@/lib/public-backend";
+import { MembersOnly } from "@/components/auth/MembersOnly";
+import { fetchSessions, memberAccess } from "@/lib/member-access";
 
-export const revalidate = 60;
 export const maxDuration = 60;
 
 type ServerSession = {
@@ -31,7 +31,10 @@ const fecha = (iso: string) =>
   });
 
 export default async function AsistenciasPage() {
-  const sessions = await fetchPublic<ServerSession[]>("/public/sessions", revalidate);
+  const access = await memberAccess();
+  if (access !== "member") return <MembersOnly title="Asistencias" access={access} />;
+
+  const sessions = await fetchSessions<ServerSession>();
 
   return (
     <Section

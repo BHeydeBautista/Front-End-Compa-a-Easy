@@ -18,6 +18,8 @@ async function fetchWithTimeout(input: string, init: RequestInit, timeoutMs: num
   }
 }
 
+export const maxDuration = 60;
+
 export async function GET() {
   const backendBaseUrl = backendBaseUrlFromEnv();
   if (!backendBaseUrl) {

@@ -126,6 +126,9 @@ function prettyCategory(value: string | null | undefined) {
   return "";
 }
 
+// El servidor gratuito puede tardar cerca de un minuto en despertarse.
+export const maxDuration = 60;
+
 export default async function UsuarioPerfilPublicoPage({
   params,
 }: {
@@ -166,15 +169,15 @@ export default async function UsuarioPerfilPublicoPage({
       Authorization: `Bearer ${accessToken}`,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(50_000),
   });
 
   if (response.status === 401 || response.status === 403) {
     redirect("/api/auth/logout?next=/unete");
   }
 
-  if (!response.ok) {
-    redirect("/dashboard");
-  }
+  if (response.status === 404) redirect("/dashboard");
+  if (!response.ok) throw new Error(`El servidor respondió ${response.status}`);
 
   const json = (await response.json()) as PublicProfileResponse | AdminProfileResponse;
   const full = "user" in json ? json : null;

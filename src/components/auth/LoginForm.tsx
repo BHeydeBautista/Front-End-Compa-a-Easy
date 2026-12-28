@@ -21,38 +21,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number) {
   });
 }
 
-async function warmupBackend(options?: {
-  totalBudgetMs?: number;
-  perTryTimeoutMs?: number;
-  pauseMs?: number;
-}) {
-  const totalBudgetMs = options?.totalBudgetMs ?? 25_000;
-  const perTryTimeoutMs = options?.perTryTimeoutMs ?? 8_000;
-  const pauseMs = options?.pauseMs ?? 700;
-
-  const start = Date.now();
-  while (Date.now() - start < totalBudgetMs) {
-    const controller = new AbortController();
-    const id = window.setTimeout(() => controller.abort(), perTryTimeoutMs);
-    try {
-      const res = await fetch("/api/auth/warmup", {
-        method: "GET",
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (res.ok) return true;
-    } catch {
-      // ignore
-    } finally {
-      window.clearTimeout(id);
-    }
-
-    await new Promise((r) => window.setTimeout(r, pauseMs));
-  }
-
-  return false;
-}
-
 function GoogleIcon(props: { className?: string }) {
   return (
     <svg
@@ -235,14 +203,14 @@ export function LoginForm() {
           onClick={async () => {
             setError(null);
             setBusy(true);
-            await warmupBackend();
-            // OAuth signIn redirects away; we keep busy true on purpose.
+            // Ya se avisó al servidor al abrir esta página: se despierta mientras
+            // la persona elige su cuenta. busy queda en true a propósito.
             await signIn("google", { callbackUrl: "/dashboard" });
           }}
           className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-foreground/10 bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
         >
           <GoogleIcon className="h-5 w-5" />
-          Iniciar sesión con Google
+          {busy ? "Conectando…" : "Iniciar sesión con Google"}
         </button>
 
         {microsoftEnabled ? (
@@ -252,7 +220,6 @@ export function LoginForm() {
             onClick={async () => {
               setError(null);
               setBusy(true);
-              await warmupBackend();
               await signIn("azure-ad", { callbackUrl: "/dashboard" });
             }}
             className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-foreground/10 bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"

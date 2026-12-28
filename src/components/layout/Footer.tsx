@@ -50,19 +50,21 @@ export function Footer() {
               Miembros
             </Link>
             {member ? (
-              <Link
-                href="/calendario"
-                className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
-              >
-                Calendario
-              </Link>
+              <>
+                <Link
+                  href="/calendario"
+                  className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+                >
+                  Calendario
+                </Link>
+                <Link
+                  href="/asistencias"
+                  className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+                >
+                  Asistencias
+                </Link>
+              </>
             ) : null}
-            <Link
-              href="/asistencias"
-              className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
-            >
-              Asistencias
-            </Link>
             <Link
               href="/unete"
               className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { useMember } from "@/lib/use-member";
 
 function withTimeout<T>(promise: Promise<T>, ms: number) {
   return Promise.race([
@@ -27,6 +28,7 @@ function getInitials(value: string) {
 
 export function Navbar() {
   const { data: session, status } = useSession();
+  const member = useMember();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -49,7 +51,7 @@ export function Navbar() {
     { text: "Sobre nosotros", url: "/sobre" },
     { text: "Reglas", url: "/reglas" },
     { text: "Miembros", url: "/miembros" },
-    { text: "Calendario", url: "/calendario" },
+    ...(member ? [{ text: "Calendario", url: "/calendario" }] : []),
   ];
 
   const sessionUserIdRaw = (session?.user as any)?.id;

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { motion, useAnimation, useReducedMotion } from 'motion/react';
+import Link from 'next/link';
+import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Menu as List,
   X as Close,
@@ -12,9 +13,6 @@ import {
 import type { NavbarFlowProps } from './types';
 import { ListItem } from './items';
 import { NavbarConnections } from './connections';
-
-// Use the mobile menu until `lg` to avoid cramped layouts on tablets.
-const DESKTOP_BREAKPOINT = 1024;
 
 function SubmenuClickWrapper({
   children,
@@ -42,81 +40,10 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
   const reducedMotion = useReducedMotion();
 
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
-  const [mobileView, setMobileView] = useState(false);
   const [selectedSubmenu, setSelectedSubmenu] = useState<string | null>(null);
   const [openedSections, setOpenedSections] = useState<Record<string, boolean>>(
     {},
   );
-
-  const navMotion = useAnimation();
-  const emblemMotion = useAnimation();
-  const switchMotion = useAnimation();
-  const svgMotion = useAnimation();
-
-  useEffect(() => {
-    const detectMobile = () => {
-      setMobileView(window.innerWidth < DESKTOP_BREAKPOINT);
-    };
-
-    detectMobile();
-    window.addEventListener('resize', detectMobile);
-    return () => window.removeEventListener('resize', detectMobile);
-  }, []);
-
-  useEffect(() => {
-    const runSequence = async () => {
-      if (reducedMotion) {
-        emblemMotion.set({ opacity: 1, x: 0 });
-        navMotion.set({ opacity: 1, width: 'auto' });
-        switchMotion.set({ opacity: 1, x: 0 });
-        svgMotion.set({ opacity: 1 });
-        return;
-      }
-
-      if (mobileView) {
-        await Promise.all([
-          emblemMotion.start({
-            opacity: 1,
-            x: 0,
-            transition: { duration: 0.5, ease: 'easeOut' },
-          }),
-          navMotion.start({
-            opacity: 1,
-            transition: { duration: 0.5, ease: 'easeOut' },
-          }),
-          switchMotion.start({
-            opacity: 1,
-            x: 0,
-            transition: { duration: 0.5, ease: 'easeOut' },
-          }),
-        ]);
-      } else {
-        await navMotion.start({
-          width: 'auto',
-          padding: '10px 28px',
-          opacity: 1,
-          transition: { duration: 0.7, ease: 'easeOut' },
-        });
-
-        await svgMotion.start({ opacity: 1, transition: { duration: 0.45 } });
-
-        await Promise.all([
-          emblemMotion.start({
-            opacity: 1,
-            x: 0,
-            transition: { duration: 0.55, ease: 'easeOut' },
-          }),
-          switchMotion.start({
-            opacity: 1,
-            x: 0,
-            transition: { duration: 0.55, ease: 'easeOut' },
-          }),
-        ]);
-      }
-    };
-
-    runSequence();
-  }, [mobileView, reducedMotion, navMotion, emblemMotion, switchMotion, svgMotion]);
 
   const toggleMobileMenu = () => setMobileMenuVisible((v) => !v);
 
@@ -130,18 +57,14 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
     <div className={`sticky top-0 z-50 w-full ${styleName}`}>
       <div className='hidden lg:block'>
         <div className='relative mx-auto w-full max-w-6xl h-24 flex items-center justify-between px-4 sm:px-6'>
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={emblemMotion}
+          <div
             className='bg-background/80 text-foreground px-5 xl:px-7 py-3 lg:py-4 rounded-full font-semibold text-lg z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
           >
             {emblem}
-          </motion.div>
+          </div>
 
-          <motion.nav
-            initial={{ width: '120px', padding: '8px 18px', opacity: 0 }}
-            animate={navMotion}
-            className='bg-background/80 rounded-full flex items-center justify-center gap-5 xl:gap-8 z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
+          <nav
+            className='px-7 py-2.5 bg-background/80 rounded-full flex items-center justify-center gap-5 xl:gap-8 z-10 shrink-0 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
             onMouseLeave={() => setSelectedSubmenu(null)}
             aria-label='Navegación principal'
           >
@@ -158,20 +81,18 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
                     </SubmenuClickWrapper>
                   </ListItem>
                 ) : (
-                  <a
+                  <Link
                     href={element.url || '#'}
                     className='font-medium text-base xl:text-lg whitespace-nowrap text-foreground/80 hover:text-foreground transition-colors py-1'
                   >
                     {element.text}
-                  </a>
+                  </Link>
                 )}
               </div>
             ))}
-          </motion.nav>
+          </nav>
 
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={switchMotion}
+          <div
             className='bg-background/80 rounded-full p-2 lg:p-3 z-10 shrink-0 flex items-center gap-2 lg:gap-3 border border-foreground/10 backdrop-blur supports-[backdrop-filter]:bg-background/65'
           >
             {extraIcons.map((icon, idx) => (
@@ -183,33 +104,23 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
             {rightComponent ? (
               <div className='flex items-center justify-center'>{rightComponent}</div>
             ) : null}
-          </motion.div>
+          </div>
 
-          <motion.div initial={{ opacity: 0 }} animate={svgMotion}>
-            <NavbarConnections />
-          </motion.div>
+          <NavbarConnections />
         </div>
       </div>
 
       <div className='block lg:hidden'>
         <div className='relative w-full border-b border-foreground/10 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/70'>
           <div className='mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6'>
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={emblemMotion}
-              className='mr-3 shrink-0'
-            >
+            <div className='mr-3 shrink-0'>
               <div className='bg-foreground/5 text-foreground px-4 py-2 rounded-full font-semibold text-base border border-foreground/10'>
                 {emblem}
               </div>
-            </motion.div>
+            </div>
 
             <div className='flex flex-1 items-center justify-end gap-2'>
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={switchMotion}
-                className='flex items-center gap-2'
-              >
+              <div className='flex items-center gap-2'>
                 {extraIcons.map((icon, idx) => (
                   <div key={idx} className='flex items-center justify-center'>
                     {icon}
@@ -219,7 +130,7 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
                 {rightComponent ? (
                   <div className='flex items-center justify-center'>{rightComponent}</div>
                 ) : null}
-              </motion.div>
+              </div>
 
               <button
                 type='button'
@@ -280,13 +191,13 @@ const NavbarFlow: React.FC<NavbarFlowProps> = ({
                         ) : null}
                       </>
                     ) : (
-                      <a
+                      <Link
                         href={element.url || '#'}
                         onClick={hideMobileMenu}
                         className='font-medium text-base py-2 px-3 rounded-xl hover:bg-foreground/5 transition-colors border border-foreground/10 block text-foreground'
                       >
                         {element.text}
-                      </a>
+                      </Link>
                     )}
                   </div>
                 ))}

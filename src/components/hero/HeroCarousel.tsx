@@ -6,6 +6,7 @@ import { FancyText } from "@/components/ui/fancy-text";
 import ThreeDCard from "@/components/ui/three-d-card";
 import Image from "next/image";
 import Link from "next/link";
+import { useMember } from "@/lib/use-member";
 import { NextMission } from "@/components/hero/NextMission";
 
 export function HeroCarousel() {
@@ -13,6 +14,7 @@ export function HeroCarousel() {
     "https://res.cloudinary.com/dfb0e4gdz/video/upload/c_limit,w_1280,vc_auto,f_auto,q_auto:eco/v1771447363/Video_Project_2_alf6mg.mp4";
 
   const heroVideoSrc = process.env.NEXT_PUBLIC_HERO_VIDEO_SRC ?? defaultHeroVideoSrc;
+  const member = useMember();
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -108,9 +110,11 @@ export function HeroCarousel() {
               Simulación táctica en Arma 3, en español. Cursos, rangos y misiones todas las semanas.
             </p>
 
-            <div className="mt-7">
-              <NextMission />
-            </div>
+            {member ? (
+              <div className="mt-7">
+                <NextMission />
+              </div>
+            ) : null}
 
             <div className="mt-6 flex flex-wrap justify-center gap-3 pb-10">
               <Link
@@ -120,10 +124,10 @@ export function HeroCarousel() {
                 Quiero entrar
               </Link>
               <Link
-                href="/calendario"
+                href={member ? "/calendario" : "/compania"}
                 className="inline-flex h-12 items-center rounded-full border border-foreground/25 bg-background/50 px-6 text-sm font-semibold text-foreground backdrop-blur transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
               >
-                Ver calendario
+                {member ? "Ver calendario" : "Conocé la Compañía"}
               </Link>
             </div>
           </motion.div>

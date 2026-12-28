@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useMember } from "@/lib/use-member";
 
 export function Footer() {
+  const member = useMember();
   const year = new Date().getFullYear();
 
   return (
@@ -45,12 +49,14 @@ export function Footer() {
             >
               Miembros
             </Link>
-            <Link
-              href="/calendario"
-              className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
-            >
-              Calendario
-            </Link>
+            {member ? (
+              <Link
+                href="/calendario"
+                className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+              >
+                Calendario
+              </Link>
+            ) : null}
             <Link
               href="/asistencias"
               className="text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"

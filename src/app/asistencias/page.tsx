@@ -36,7 +36,7 @@ export default async function AsistenciasPage() {
   return (
     <Section
       title="Asistencias"
-      subtitle="Misiones los miércoles y viernes, entrenamiento sábado o domingo. Las carga el servidor al terminar cada sesión."
+      subtitle="Las carga el servidor al terminar cada sesión."
     >
       {!sessions?.length ? (
         <p className="text-sm text-foreground/70">

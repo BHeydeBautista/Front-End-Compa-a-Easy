@@ -13,7 +13,7 @@ const FENIX: Record<string, string> = {
   SOLDADODESEGUNDACLASE: `${ARMY}/E-2.svg`,
   SOLDADODEPRIMERA: `${ARMY}/E-3.svg`,
   SOLDADODEPRIMERACLASE: `${ARMY}/E-3.svg`,
-  ESPECIALISTA: `${ARMY}/E-4.png`,
+  ESPECIALISTA: `${ARMY}/E-4.svg`,
   CABO: `${ARMY}/E-4-cabo.svg`,
   SARGENTO: `${ARMY}/E-5.svg`,
   SARGENTODEESTADOMAYOR: `${ARMY}/E-6.svg`,

@@ -1,4 +1,5 @@
-import { activeMembers, categories, rankInsignia, rankOrder } from "./data";
+import { resolveRankImage } from "@/lib/rank-images";
+import { activeMembers, categories, rankOrder } from "./data";
 import type { CategoryGroup, CompanyMember, DivisionKey, Rank, RankGroup } from "./types";
 
 export const toAvatar = (name: string) => {
@@ -31,9 +32,18 @@ export const buildRankGroups = (members: CompanyMember[]): RankGroup[] => {
     grouped.set(member.rank, list);
   }
 
-  return rankOrder
-    .map((rank) => ({ rank, rankImg: rankInsignia[rank], members: grouped.get(rank) ?? [] }))
-    .filter((g) => g.members.length > 0);
+  const position = (rank: Rank) => {
+    const index = rankOrder.indexOf(rank);
+    return index === -1 ? rankOrder.length : index;
+  };
+
+  return [...grouped]
+    .map(([rank, list]) => ({
+      rank,
+      rankImg: resolveRankImage(rank, list[0]?.division),
+      members: list,
+    }))
+    .sort((a, b) => position(a.rank) - position(b.rank));
 };
 
 export const buildCategoryGroups = (inputs = activeMembers): CategoryGroup[] => {

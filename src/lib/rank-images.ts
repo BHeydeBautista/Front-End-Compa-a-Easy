@@ -57,13 +57,18 @@ const RANK_IMAGES: Record<string, RankImageVariants> = {
   SARGENTOPRIMERO: { default: "/img/Rangos/sargento-primero.png" },
   SARGENTOTECNICO: { default: "/img/Rangos/Pegasus/sargento-tecnico.png" },
   SARGENTODEPERSONAL: { default: "/img/Rangos/Pegasus/sargento-de-personal.png" },
-  SARGENTO: { default: "/img/Rangos/Sargento.png" },
+  SARGENTO: { default: "/img/Rangos/cabo-1.png" },
+  SARGENTODEESTADOMAYOR: { default: "/img/Rangos/SSG.png" },
+  SARGENTODEPRIMERACLASE: { default: "/img/Rangos/sargento-primero.png" },
+  SARGENTODEESTADOMAYORFA: { default: "/img/Rangos/Pegasus/piloto-1.png" },
+  AVIADORSENIOR: { default: "/img/Rangos/Pegasus/piloto.png" },
   CABOPRIMERO: { default: "/img/Rangos/cabo-1.png" },
   CABO: { default: "/img/Rangos/Cabo.png" },
   PILOTOPRIMERO: { default: "/img/Rangos/Pegasus/piloto-1.png" },
   PILOTO: { default: "/img/Rangos/Pegasus/piloto.png" },
 
   // Enlistados
+  ESPECIALISTA: { default: "/img/Rangos/Especialista.png" },
   SOLDADODEPRIMERA: { default: "/img/Rangos/soldado-1.png" },
   SOLDADO: { default: "/img/Rangos/Soldado.png" },
   RECLUTA: { default: "/img/Rangos/Recluta.png" },
@@ -75,6 +80,16 @@ const RANK_IMAGES: Record<string, RankImageVariants> = {
 const KEY_ALIASES: Record<string, string> = {
   // Common naming variants in the codebase/admin inputs
   SOLDADODEPRIMERO: "SOLDADODEPRIMERA",
+  SOLDADODEPRIMERACLASE: "SOLDADODEPRIMERA",
+  SOLDADODESEGUNDACLASE: "SOLDADO",
+  AVIADORDEPRIMERACLASE: "CADETEDEPRIMERA",
+  AVIADOR: "CADETE",
+  AVIADORBASICO: "ASPIRANTE",
+  SUBTENIENTE: "TENIENTESEGUNDO",
+  SUBTENIENTEFA: "TENIENTESEGUNDO",
+  TENIENTEPRIMEROFA: "TENIENTEPRIMERO",
+  CAPITANFA: "CAPITAN",
+  MAYORFA: "MAYOR",
   CADETEDEPRIMERO: "CADETEDEPRIMERA",
   SARGENTOMAESTRE: "SARGENTOMAESTRO",
 };

@@ -1,6 +1,5 @@
 import CompanyMembersHierarchy from "@/components/members/CompanyMembersHierarchy";
-import type { ActiveMemberInput, MemberType, Rank } from "@/components/members/company-members-hierarchy/types";
-import { rankOrder } from "@/components/members/company-members-hierarchy/data";
+import type { ActiveMemberInput, MemberType } from "@/components/members/company-members-hierarchy/types";
 
 const MEMBERS_REVALIDATE_SECONDS = 60;
 const FETCH_TIMEOUT_MS = 8000;
@@ -13,22 +12,8 @@ type PublicMemberResponse = {
   category: string | null;
   division: string | null;
   rank: { id: number; name: string } | null;
+  reserve?: boolean;
 };
-
-const normalizeKey = (value: string) =>
-  value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/gi, "")
-    .toUpperCase();
-
-const rankByKey = new Map<string, Rank>(rankOrder.map((r) => [normalizeKey(r), r]));
-
-function coerceRank(name: string | null | undefined): Rank {
-  const raw = String(name ?? "").trim();
-  if (!raw) return "Recluta";
-  return rankByKey.get(normalizeKey(raw)) ?? "Recluta";
-}
 
 function mapCategory(category: string | null | undefined): MemberType | null {
   const c = String(category ?? "").toLowerCase();
@@ -36,19 +21,6 @@ function mapCategory(category: string | null | undefined): MemberType | null {
   if (c === "suboficial") return "SubOficial";
   if (c === "enlistado") return "Enlistado";
   return null;
-}
-
-function inferTypeFromRank(rank: Rank): MemberType {
-  switch (rank) {
-    case "Capitán":
-      return "Oficial";
-    case "Sargento Primero":
-    case "Sargento":
-    case "Cabo Primero":
-      return "SubOficial";
-    default:
-      return "Enlistado";
-  }
 }
 
 export default async function MiembrosPage() {
@@ -77,11 +49,8 @@ export default async function MiembrosPage() {
       const data = (await response.json()) as PublicMemberResponse[];
       members = (data ?? []).flatMap((u) => {
         const division = u.division ?? "";
-        const rank = coerceRank(u.rank?.name);
-
-        const declaredType = mapCategory(u.category);
-        const inferredType = inferTypeFromRank(rank);
-        const type = declaredType && declaredType === inferredType ? declaredType : inferredType;
+        const rank = String(u.rank?.name ?? "").trim() || "Aspirante";
+        const type = mapCategory(u.category) ?? "Enlistado";
 
         return [
           {
@@ -90,6 +59,7 @@ export default async function MiembrosPage() {
             type,
             division,
             rank,
+            reserve: Boolean(u.reserve),
           } satisfies ActiveMemberInput,
         ];
       });

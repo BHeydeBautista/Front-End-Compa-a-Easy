@@ -2,17 +2,8 @@ export type DivisionKey = "Fenix" | "Pegasus";
 
 export type MemberType = "Oficial" | "SubOficial" | "Enlistado";
 
-export type Rank =
-  | "Capitán"
-  | "Sargento Primero"
-  | "Sargento"
-  | "Cabo Primero"
-  | "Soldado de Primero"
-  | "Soldado"
-  | "Cadete de Primero"
-  | "Cadete"
-  | "Recluta"
-  | "Aspirante";
+// Nombre del rango tal como está en la planilla de la Compañía.
+export type Rank = string;
 
 export type CompanyMember = {
   id?: number;

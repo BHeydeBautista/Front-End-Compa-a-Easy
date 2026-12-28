@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { MemberDashboard, type MemberDashboardCourseCatalog } from "@/components/members/MemberDashboard";
+import type { MemberProgressData } from "@/components/members/MemberProgress";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { resolveRankImage } from "@/lib/rank-images";
 import fs from "node:fs";
@@ -42,6 +43,8 @@ type BackendDashboardResponse = {
     backgroundPublicId: string | null;
     missionAttendanceCount: number;
     trainingAttendanceCount: number;
+    progress?: MemberProgressData | null;
+    inRoster?: boolean;
   };
   courses: {
     approved: BackendDashboardApproved[];
@@ -250,6 +253,8 @@ export default async function DashboardPage() {
         backendBaseUrl,
         accessToken,
       }}
+      progress={data.user?.progress ?? null}
+      canLinkRoster={data.user?.inRoster === false}
       canEditGallery={role === "editor" || role === "moderator" || role === "super_admin"}
       courseCatalog={courseCatalog}
       courseLogos={courseLogos}

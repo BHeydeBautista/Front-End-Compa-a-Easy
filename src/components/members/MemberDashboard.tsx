@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { LayerStack, Card } from "@/components/ui/layer-stack";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
+import { LinkRosterAccount, MemberProgress, type MemberProgressData } from "@/components/members/MemberProgress";
 import { cloudinaryImageUrl } from "@/lib/cloudinary";
 import { Pencil } from "lucide-react";
 import Cropper, { type Area } from "react-easy-crop";
@@ -52,6 +53,8 @@ export function MemberDashboard(props: {
     accessToken: string;
   };
   canEditGallery?: boolean;
+  progress?: MemberProgressData | null;
+  canLinkRoster?: boolean;
   courseCatalog: MemberDashboardCourseCatalog;
   courseLogos: Record<string, string>;
   readOnly?: boolean;
@@ -67,6 +70,8 @@ export function MemberDashboard(props: {
     profile,
     api,
     canEditGallery = false,
+    progress = null,
+    canLinkRoster = false,
     courseCatalog,
     courseLogos,
     readOnly = false,
@@ -630,6 +635,8 @@ export function MemberDashboard(props: {
 
             {showPrivateDetails ? (
               <>
+                {progress ? <MemberProgress progress={progress} /> : null}
+                {canLinkRoster && !readOnly ? <LinkRosterAccount api={api} /> : null}
                 <motion.section
                   variants={item}
                   className={cn(

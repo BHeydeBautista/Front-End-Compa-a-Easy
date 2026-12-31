@@ -77,11 +77,9 @@ export default async function ServidoresPage() {
                 ))}
               </dl>
             </>
-          ) : (
-            <p className="mt-4 text-sm leading-6 text-foreground/85">
-              {live ? "Cuando haya una misión cargada, la vas a ver acá." : "La computadora del servidor no está informando. Puede estar apagada o sin internet."}
-            </p>
-          )}
+          ) : live ? (
+            <p className="mt-4 text-sm leading-6 text-foreground/85">Cuando haya una misión cargada, la vas a ver acá.</p>
+          ) : null}
         </section>
 
         <section aria-labelledby="ts-titulo" className={card}>
